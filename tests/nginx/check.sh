@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2016  # single quotes are intentional: the inner shell expands the variables
 # Tests deploy/nginx/giftclaw.conf.example against a real nginx 1.24 (the
 # version in Ubuntu 24.04), in front of the local rehearsal app.
 #

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2016  # single quotes are intentional: the container shell expands the variables
 # Export the old Supabase database to a dump file, to be loaded into the new
 # Postgres with scripts/restore.sh. Repeatable: run it as often as you like
 # (a rehearsal first, the real one at cutover).
