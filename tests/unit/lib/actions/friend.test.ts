@@ -72,6 +72,16 @@ describe("getFriend", () => {
     expect(result).toBeNull();
   });
 
+  it("lets a database failure propagate instead of looking like 'not found'", async () => {
+    vi.mocked(prisma.friend.findUnique).mockRejectedValue(
+      new Error("connection refused")
+    );
+
+    await expect(
+      getFriend("a3f2c1d0-4e5f-4a6b-8c9d-0e1f2a3b4c5d")
+    ).rejects.toThrow("connection refused");
+  });
+
   it("returns friend with ISO date strings", async () => {
     const mockDate = new Date("2025-01-01T00:00:00Z");
     vi.mocked(prisma.friend.findUnique).mockResolvedValue({
@@ -354,6 +364,24 @@ describe("createFriend", () => {
 
     expect("id" in result).toBe(true);
     expect(prisma.friend.create).toHaveBeenCalled();
+  });
+});
+
+describe("getFriendByShareToken failure handling", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("returns null for a malformed token without querying", async () => {
+    expect(await getFriendByShareToken("not-a-uuid")).toBeNull();
+    expect(prisma.friend.findUnique).not.toHaveBeenCalled();
+  });
+
+  it("lets a database failure propagate instead of looking like 'not found'", async () => {
+    vi.mocked(prisma.friend.findUnique).mockRejectedValue(new Error("down"));
+    await expect(
+      getFriendByShareToken("b4e3d2c1-5f6a-4b7c-9d0e-1f2a3b4c5d6e")
+    ).rejects.toThrow("down");
   });
 });
 

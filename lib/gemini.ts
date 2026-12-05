@@ -2,8 +2,15 @@ import { GoogleGenAI, Type } from "@google/genai";
 import type { FriendProfile } from "@/types";
 import { CURRENCIES, formatBudget } from "@/lib/currency";
 import type { CurrencyCode } from "@/lib/currency";
+import { geminiModel } from "@/lib/env";
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
+// Created on first use, not at import, so `next build` and the health check
+// never need the API key. The key is read from the runtime environment only.
+let client: GoogleGenAI | undefined;
+function getClient(): GoogleGenAI {
+  client ??= new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+  return client;
+}
 
 // responseJsonSchema always output with this schema.
 // it's different from responseMimeType that only tries to output JSON (could be failed).
@@ -90,8 +97,8 @@ IMPORTANT MODERNITY RULES:
 
 For the emoji field, pick one emoji that visually represents the specific gift item (e.g. 📓 for a journal, 🍵 for green tea, 🎸 for a guitar). All 8 emojis must be different.`;
 
-  const response = await ai.models.generateContent({
-    model: "gemini-2.5-flash",
+  const response = await getClient().models.generateContent({
+    model: geminiModel(),
     contents: prompt,
     config: {
       responseMimeType: "application/json",

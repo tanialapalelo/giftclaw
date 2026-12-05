@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { isValidUUID } from "@/lib/utils";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { logger } from "@/lib/logger";
 import type { GiftSuggestion } from "@/types";
 
 export type GameResultWithGift = {
@@ -68,7 +69,10 @@ export async function getGameResultsForFriend(
       })),
       totalCount,
     };
-  } catch {
+  } catch (error) {
+    // The page's main data already loaded, so show no history rather than an
+    // error page, but leave a trace: this is a database fault, not "no plays".
+    logger.error("could not load game results", { err: error });
     return null;
   }
 }

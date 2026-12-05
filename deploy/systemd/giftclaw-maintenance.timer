@@ -1,0 +1,14 @@
+# Runs giftclaw-maintenance.service once a day. See docs/runbooks/retention.md.
+# Off the hour, with a random delay, so it does not pile onto other jobs.
+[Unit]
+Description=Daily GiftClaw maintenance
+
+[Timer]
+OnCalendar=*-*-* 04:23:00
+RandomizedDelaySec=10min
+AccuracySec=1min
+Persistent=true
+Unit=giftclaw-maintenance.service
+
+[Install]
+WantedBy=timers.target

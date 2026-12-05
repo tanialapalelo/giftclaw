@@ -1,0 +1,38 @@
+# Daily housekeeping: calls the app's maintenance endpoint on the loopback
+# port (today that is the optional data retention purge, which does nothing
+# unless RETENTION_DAYS is set). This replaces the scheduled job the old
+# hosting platform used to run. Started by giftclaw-maintenance.timer, or by
+# hand to test it:  sudo systemctl start giftclaw-maintenance.service
+# Read the result with:  journalctl -u giftclaw-maintenance.service -n 20
+#
+# scripts/maintenance.sh reads CRON_SECRET and APP_PORT from the server's
+# settings file (default /opt/giftclaw/.env.production, next to the checkout).
+# Install: docs/runbooks/first-time-setup.md and docs/runbooks/retention.md.
+[Unit]
+Description=GiftClaw daily maintenance
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/giftclaw/app
+ExecStart=/opt/giftclaw/app/scripts/maintenance.sh
+TimeoutStartSec=5min
+
+Nice=10
+
+# Sandboxing. This job only reads one file and talks to the app on this
+# machine, so it is allowed no capabilities and no network except loopback.
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=strict
+ProtectKernelTunables=true
+ProtectControlGroups=true
+PrivateDevices=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictSUIDSGID=true
+IPAddressDeny=any
+IPAddressAllow=localhost

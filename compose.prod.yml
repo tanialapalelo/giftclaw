@@ -1,0 +1,156 @@
+# The production stack for GiftClaw: the app, a private Postgres, a private
+# Redis, and a one-shot migration job. One isolated stack per project.
+#
+#   docker compose --env-file <server env file> -f compose.prod.yml up -d
+#
+# On the server use scripts/deploy.sh, which wraps this with a health check
+# and rollback. The server-side env file is NOT committed; the committed
+# example next to this file (.env.production.example) lists every setting.
+# Compose reads that file to fill the ${...} values below, and only the values
+# listed under each service's `environment` reach that container, so a
+# container never sees settings it does not need.
+#
+# Nothing is published to the internet. The app binds to 127.0.0.1 only
+# (nginx fronts it), and Postgres and Redis have no published port at all and
+# sit on an internal network with no route to the outside.
+#
+# IMAGE_REPO and APP_TAG name the image version (scripts/deploy.sh sets
+# APP_TAG): old tags stay on the server, so a rollback is starting the
+# previous tag. APP_PORT changes the host port (default 3020).
+# mem_limit values are first guesses: check `docker stats` and adjust.
+name: giftclaw-prod
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-build-args:
+  &build-args # Public settings baked into the pages. See the Dockerfile.
+  NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:?set NEXT_PUBLIC_APP_URL}
+  NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}
+  NEXT_PUBLIC_VERCEL_ANALYTICS: ${NEXT_PUBLIC_VERCEL_ANALYTICS:-}
+  CSP_REPORT_ONLY: ${CSP_REPORT_ONLY:-}
+  DEPLOYMENT_ID: ${APP_TAG:-local}
+
+services:
+  db:
+    image: postgres:17.12-bookworm
+    restart: unless-stopped
+    mem_limit: 384m
+    # The bootstrap superuser is for backups and restores through the local
+    # socket. The app and the migrations use the unprivileged `giftclaw` role,
+    # which db/init/01-app-role.sh creates on first start.
+    environment:
+      POSTGRES_USER: giftclaw_admin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: giftclaw
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=64MB
+      - -c
+      - max_connections=40
+      - -c
+      - log_min_messages=warning
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U giftclaw_admin -d giftclaw"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    logging: *default-logging
+
+  redis:
+    image: redis:7.4.12-alpine
+    restart: unless-stopped
+    mem_limit: 96m
+    # Rate-limit counters only: nothing here is worth keeping, so no
+    # persistence. The password comes from the environment, not this file.
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD}
+    command:
+      - sh
+      - -c
+      - exec redis-server --requirepass "$$REDIS_PASSWORD" --save "" --appendonly no --maxmemory 48mb --maxmemory-policy allkeys-lru
+    networks: [backend]
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - redis-cli -a "$$REDIS_PASSWORD" --no-auth-warning ping | grep -q PONG
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    logging: *default-logging
+
+  migrate:
+    image: ${IMAGE_REPO:-giftclaw}:${APP_TAG:-local}-tools
+    build:
+      context: .
+      target: tools
+    restart: "no"
+    mem_limit: 512m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      DATABASE_URL: postgresql://giftclaw:${APP_DB_PASSWORD:?set APP_DB_PASSWORD}@db:5432/giftclaw
+    networks: [backend]
+    depends_on:
+      db:
+        condition: service_healthy
+    logging: *default-logging
+
+  app:
+    image: ${IMAGE_REPO:-giftclaw}:${APP_TAG:-local}
+    build:
+      context: .
+      target: runner
+      args: *build-args
+    restart: unless-stopped
+    init: true
+    mem_limit: 512m
+    # The app writes nothing outside /tmp and Next's cache directory.
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      NODE_OPTIONS: --max-old-space-size=384
+      DATABASE_URL: postgresql://giftclaw:${APP_DB_PASSWORD:?set APP_DB_PASSWORD}@db:5432/giftclaw
+      REDIS_URL: redis://:${REDIS_PASSWORD:?set REDIS_PASSWORD}@redis:6379
+      GEMINI_API_KEY: ${GEMINI_API_KEY:?set GEMINI_API_KEY}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      CRON_SECRET: ${CRON_SECRET:?set CRON_SECRET}
+      RETENTION_DAYS: ${RETENTION_DAYS:-0}
+      RATE_LIMIT_GEMINI_GLOBAL_PER_HOUR: ${RATE_LIMIT_GEMINI_GLOBAL_PER_HOUR:-300}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
+    ports:
+      - "127.0.0.1:${APP_PORT:-3020}:3000"
+    # `backend` reaches Postgres and Redis; `public` gives the app a way out
+    # to the Gemini API (and carries the loopback port).
+    networks: [backend, public]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    logging: *default-logging
+
+networks:
+  # No route to the outside world: Postgres and Redis cannot call out, and
+  # nothing outside can reach them.
+  backend:
+    internal: true
+  public: {}
+
+volumes:
+  pgdata:

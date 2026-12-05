@@ -9,7 +9,9 @@ export default defineConfig({
     path: "prisma/migrations",
   },
   datasource: {
-    // Direct (non-pooled) connection: Migrate needs this, not the pooled URL.
-    url: process.env["DIRECT_URL"],
+    // Migrate connects straight to Postgres. DIRECT_URL is only needed when a
+    // pooler sits in front of DATABASE_URL; the self-hosted stack has none,
+    // so the migrate job simply uses DATABASE_URL.
+    url: process.env["DIRECT_URL"] ?? process.env["DATABASE_URL"],
   },
 });

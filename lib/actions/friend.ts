@@ -97,53 +97,50 @@ export async function createFriend(formData: unknown) {
   };
 }
 
+// Returns null only for "no such friend". A database failure is NOT turned
+// into null: it propagates to the error boundary (and is logged by
+// instrumentation.ts), so an outage never looks like a deleted profile.
 export async function getFriend(id: string) {
   if (!isValidUUID(id)) return null;
-  try {
-    const friend = await prisma.friend.findUnique({
-      where: { id },
-    });
+  const friend = await prisma.friend.findUnique({
+    where: { id },
+  });
 
-    if (!friend) return null;
+  if (!friend) return null;
 
-    return {
-      ...friend,
-      createdAt: friend.createdAt.toISOString(),
-      updatedAt: friend.updatedAt.toISOString(),
-    };
-  } catch {
-    return null;
-  }
+  return {
+    ...friend,
+    createdAt: friend.createdAt.toISOString(),
+    updatedAt: friend.updatedAt.toISOString(),
+  };
 }
 
 // Receiver-facing lookup. Never select `id` here: it is the giver's private
 // capability, and anything this returns can end up in the play page's RSC
 // payload. Use getGiftSuggestionsByShareToken for data keyed by friend id.
+// As with getFriend, only "not found" is null; database errors propagate.
 export async function getFriendByShareToken(shareToken: string) {
-  try {
-    const friend = await prisma.friend.findUnique({
-      where: { shareToken },
-      select: {
-        name: true,
-        theme: true,
-        shareToken: true,
-        interests: true,
-        hobbies: true,
-        validUntil: true,
-      },
-    });
-    // Backstop: React refuses to serialize this object to a client
-    // component, so callers must pick fields into an explicit DTO
-    if (friend) {
-      taintObjectReference(
-        "Do not pass the share-token friend row to the client. Pick the fields the client needs.",
-        friend
-      );
-    }
-    return friend;
-  } catch {
-    return null;
+  if (!isValidUUID(shareToken)) return null;
+  const friend = await prisma.friend.findUnique({
+    where: { shareToken },
+    select: {
+      name: true,
+      theme: true,
+      shareToken: true,
+      interests: true,
+      hobbies: true,
+      validUntil: true,
+    },
+  });
+  // Backstop: React refuses to serialize this object to a client
+  // component, so callers must pick fields into an explicit DTO
+  if (friend) {
+    taintObjectReference(
+      "Do not pass the share-token friend row to the client. Pick the fields the client needs.",
+      friend
+    );
   }
+  return friend;
 }
 
 export async function updateFriend(id: string, formData: unknown) {

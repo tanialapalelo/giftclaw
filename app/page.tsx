@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import { logger } from "@/lib/logger";
 import { RecentProfiles } from "@/components/recent-profiles";
 import { PixelButton } from "@/components/ui/pixel-button";
 
@@ -8,7 +9,9 @@ export const dynamic = "force-dynamic";
 async function getTotalCount() {
   try {
     return await prisma.friend.count();
-  } catch {
+  } catch (error) {
+    // The counter is decoration: show 0 rather than break the landing page
+    logger.error("could not load the profile counter", { err: error });
     return 0;
   }
 }

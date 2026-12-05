@@ -3,10 +3,11 @@
 import * as Sentry from "@sentry/nextjs";
 import { prisma } from "@/lib/prisma";
 import { analyzeGifts } from "@/lib/gemini";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { checkGeminiGlobalLimit, checkRateLimit } from "@/lib/rate-limit";
+import { geminiModel } from "@/lib/env";
+import { logger } from "@/lib/logger";
 import type { FriendProfile } from "@/types";
 import { isValidUUID } from "@/lib/utils";
-import { taintUniqueValue } from "@/lib/taint";
 import { MAX_ATTEMPTS, COPIES } from "@/lib/constants";
 import type { GiftSuggestion } from "@/types";
 import type { Prisma } from "@prisma/client";
@@ -38,14 +39,10 @@ export async function getGiftSuggestionsByShareToken(shareToken: string) {
     select: { id: true },
   });
   if (!friend) return { error: "Friend not found" };
-  // Backstop: React refuses to serialize this id to the client while the
-  // friend row is alive, so it cannot leak into the play page payload
-  taintUniqueValue(
-    "Do not pass the giver's private friend id to the receiver.",
-    friend,
-    friend.id
-  );
-
+  // The id stays on the server: loadGiftSuggestions returns only suggestions.
+  // Do not taint it with taintUniqueValue. React keeps that registry per
+  // process, keyed by value, so it would also block the giver's own pages
+  // (which legitimately render this id) for as long as the object lives.
   return loadGiftSuggestions(friend.id);
 }
 
@@ -87,6 +84,16 @@ async function generateAndCache(friendId: string): Promise<SuggestionsResult> {
     };
   }
 
+  // One shared ceiling across all visitors, so a spread-out flood cannot
+  // burn through the Gemini quota even though each IP stays under its limit
+  const globalLimit = await checkGeminiGlobalLimit();
+  if (!globalLimit.success) {
+    logger.warn("gemini global generation limit reached");
+    return {
+      error: "Gift ideas are in high demand right now. Try again in a while.",
+    };
+  }
+
   // Fetch the friend profile needed to build the Gemini prompt
   const friend = await prisma.friend.findUnique({
     where: { id: friendId },
@@ -116,13 +123,16 @@ async function generateAndCache(friendId: string): Promise<SuggestionsResult> {
     const start = Date.now();
     const result = await analyzeGifts(friendProfile);
     const duration = Date.now() - start;
+    const model = geminiModel();
 
+    // No friend id here: it is the giver's private capability link
     Sentry.addBreadcrumb({
       category: "ai",
       message: `Gemini call completed`,
-      data: { duration_ms: duration, friendId, cached: false },
+      data: { duration_ms: duration, cached: false },
       level: "info",
     });
+    logger.info("gemini call completed", { durationMs: duration });
 
     // Persist result so subsequent loads hit the cache instead of Gemini
     // Upsert on the unique friendId so concurrent first loads leave one row
@@ -131,24 +141,25 @@ async function generateAndCache(friendId: string): Promise<SuggestionsResult> {
       create: {
         friendId,
         suggestions: result.suggestions,
-        modelVersion: "gemini-2.5-flash",
+        modelVersion: model,
       },
       update: {
         suggestions: result.suggestions,
-        modelVersion: "gemini-2.5-flash",
+        modelVersion: model,
       },
     });
 
     return {
       suggestions: result.suggestions as GiftSuggestion[],
-      modelVersion: "gemini-2.5-flash",
+      modelVersion: model,
       cached: false,
     };
   } catch (error) {
+    // Neither the friend's name nor their id is attached: names are personal
+    // data and the id is a capability link. The error itself is enough.
+    logger.error("gemini suggestion generation failed", { err: error });
     Sentry.captureException(error, {
       tags: { action: "getGiftSuggestions" },
-      // friendId is enough to debug; names are personal data Sentry doesn't need
-      extra: { friendId },
     });
 
     return { error: "Failed to generate gift suggestions. Please try again." };
@@ -228,7 +239,8 @@ export async function saveGameResult(input: SaveGameResultInput) {
       });
       return { success: true as const, grabIndex };
     });
-  } catch {
+  } catch (error) {
+    logger.error("saving a grab failed", { err: error });
     return { error: "Failed to save result" };
   }
 }
