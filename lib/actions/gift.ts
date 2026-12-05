@@ -147,7 +147,8 @@ async function generateAndCache(friendId: string): Promise<SuggestionsResult> {
   } catch (error) {
     Sentry.captureException(error, {
       tags: { action: "getGiftSuggestions" },
-      extra: { friendId, friendName: friend.name },
+      // friendId is enough to debug; names are personal data Sentry doesn't need
+      extra: { friendId },
     });
 
     return { error: "Failed to generate gift suggestions. Please try again." };
