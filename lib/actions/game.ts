@@ -21,6 +21,14 @@ export type GameResultsResponse = {
 export async function getGameResultCountForFriend(
   friendId: string
 ): Promise<number> {
+  // Exported from a "use server" file, so this is directly callable by anyone.
+  // A malformed id would otherwise reach Postgres and throw a uuid cast error.
+  if (!isValidUUID(friendId)) return 0;
+
+  // Same budget as the other read action; callers treat 0 as "no plays".
+  const rateLimit = await checkRateLimit("readGameResults");
+  if (!rateLimit.success) return 0;
+
   return prisma.gameResult.count({ where: { friendId } });
 }
 
