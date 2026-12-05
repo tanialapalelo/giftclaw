@@ -6,10 +6,26 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   quality:
-    name: Type-check · Lint · Unit Tests
+    name: Type-check, lint, unit tests
     runs-on: ubuntu-latest
+
+    # A real Redis, so the rate limiter's Lua script is tested against the real
+    # thing and not only against the in-memory fallback.
+    services:
+      redis:
+        image: redis:7.4.12-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
 
     steps:
       - name: Checkout
@@ -23,7 +39,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
 
       - name: Install dependencies
@@ -38,11 +54,10 @@ jobs:
       - name: Unit tests
         run: pnpm test
         env:
-          # Unit tests mock DB/Redis; these are placeholder values for CI
+          # Unit tests mock the database; these are placeholder values for CI.
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/giftclaw_test
           GEMINI_API_KEY: placeholder
-          UPSTASH_REDIS_REST_URL: https://placeholder.upstash.io
-          UPSTASH_REDIS_REST_TOKEN: placeholder
+          TEST_REDIS_URL: redis://localhost:6379
 
   build:
     name: Build check
@@ -61,7 +76,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
 
       - name: Install dependencies
@@ -72,7 +87,46 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/giftclaw_test
           GEMINI_API_KEY: placeholder
-          UPSTASH_REDIS_REST_URL: https://placeholder.upstash.io
-          UPSTASH_REDIS_REST_TOKEN: placeholder
-          NEXT_PUBLIC_APP_URL: https://giftclaw.vercel.app
-          SENTRY_AUTH_TOKEN: placeholder
+          NEXT_PUBLIC_APP_URL: https://giftclaw.example.com
+
+  docker:
+    name: Production images
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # The example settings file has placeholders for every required value,
+      # so this catches a missing variable or a broken compose file.
+      - name: Validate compose file
+        run: docker compose --env-file .env.production.example -f compose.prod.yml config --quiet
+
+      - name: Build the app image
+        run: >-
+          docker build --target runner
+          --build-arg NEXT_PUBLIC_APP_URL=https://giftclaw.example.com
+          -t giftclaw:ci .
+
+      - name: Build the migration image
+        run: docker build --target tools -t giftclaw:ci-tools .
+
+  scripts:
+    name: Shell scripts and nginx config
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: shellcheck
+        run: shellcheck scripts/*.sh tests/scripts/*.sh tests/nginx/*.sh tests/smoke/*.sh db/init/*.sh
+
+      - name: nginx site config parses (nginx 1.24)
+        run: tests/nginx/check.sh --config-only
+
+      # Starts a throwaway Postgres in Docker and runs backup, restore drill,
+      # restore and the Supabase export against it, with a folder standing in
+      # for R2.
+      - name: Backup, restore and migration scripts against a real Postgres
+        run: tests/scripts/run.sh

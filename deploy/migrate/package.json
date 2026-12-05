@@ -1,0 +1,19 @@
+{
+  "name": "giftclaw-migrate",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Just the Prisma CLI, for the one-shot `prisma migrate deploy` job. Versions must match the app's (tests/unit/lib/migrate-tools.test.ts checks).",
+  "dependencies": {
+    "dotenv": "17.4.2",
+    "prisma": "7.8.0"
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.1",
+    "deepmerge-ts": "^8.0.0",
+    "effect": "^3.22.1",
+    "fast-uri": "^3.1.9",
+    "hono": "^4.13.16",
+    "mysql2": "^3.24.0",
+    "valibot": "^1.4.2"
+  }
+}

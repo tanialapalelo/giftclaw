@@ -15,19 +15,23 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui"
+    "test:e2e:ui": "playwright test --ui",
+    "test:scripts": "bash tests/scripts/run.sh",
+    "test:nginx": "bash tests/nginx/check.sh",
+    "test:smoke": "bash tests/smoke/flows.sh",
+    "check:compose": "docker compose --env-file .env.production.example -f compose.prod.yml config --quiet",
+    "lint:shell": "shellcheck scripts/*.sh tests/scripts/*.sh tests/nginx/*.sh tests/smoke/*.sh db/init/*.sh"
   },
   "dependencies": {
     "@google/genai": "^2.27.0",
     "@prisma/adapter-pg": "^7.8.0",
     "@prisma/client": "^7.8.0",
     "@sentry/nextjs": "^10.76.0",
-    "@upstash/ratelimit": "^2.0.8",
-    "@upstash/redis": "^1.37.0",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.0.0",
     "canvas-confetti": "^1.9.4",
     "dotenv": "^17.4.2",
+    "ioredis": "^6.1.1",
     "next": "16.4.6",
     "pg": "^8.20.0",
     "react": "19.2.4",
@@ -59,6 +63,7 @@
     "tailwindcss": "^4",
     "typescript": "^5",
     "typescript-eslint": "^8.59.3",
+    "vite": "^8.4.1",
     "vitest": "^4.1.5",
     "vitest-mock-extended": "^4.0.0"
   }

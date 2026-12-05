@@ -35,6 +35,16 @@ yarn-error.log*
 .env
 .env.local
 .env.*.local
+# server-side settings and local rehearsal state: real secrets live here
+.env.production
+.smoke/
+# database dumps hold personal data (scripts/export-supabase.sh writes to /migration)
+/migration/
+*.dump
+
+# test output
+/test-results/
+/playwright-report/
 
 # vercel
 .vercel

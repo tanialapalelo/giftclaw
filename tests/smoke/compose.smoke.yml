@@ -1,0 +1,17 @@
+# Overlay for the local rehearsal of the production stack (see
+# scripts/smoke-local.sh). Adds a fake Gemini API so the AI flow works with no
+# key, and points the app at it. Never deployed.
+services:
+  fake-gemini:
+    image: node:24.22.3-bookworm-slim
+    command: ["node", "/srv/fake-gemini.mjs"]
+    volumes:
+      - ./tests/smoke/fake-gemini.mjs:/srv/fake-gemini.mjs:ro
+    networks: [public]
+
+  app:
+    environment:
+      GOOGLE_GEMINI_BASE_URL: http://fake-gemini:8089
+    depends_on:
+      fake-gemini:
+        condition: service_started

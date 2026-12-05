@@ -2,6 +2,7 @@ import {
   buildCsp,
   securityHeaders,
   sentryCspReportUri,
+  sentryIngestOrigin,
 } from "@/lib/security-headers";
 import { metadata as friendsMetadata } from "@/app/friends/layout";
 
@@ -25,11 +26,39 @@ describe("sentryCspReportUri", () => {
   });
 });
 
+describe("sentryIngestOrigin", () => {
+  it("returns the DSN origin", () => {
+    expect(
+      sentryIngestOrigin("https://abc123@o42.ingest.us.sentry.io/4507")
+    ).toBe("https://o42.ingest.us.sentry.io");
+  });
+
+  it("returns null for a missing or unusable DSN", () => {
+    expect(sentryIngestOrigin(undefined)).toBeNull();
+    expect(sentryIngestOrigin("nope")).toBeNull();
+  });
+});
+
 describe("buildCsp", () => {
-  it("allows self, Sentry ingest, and blocks framing", () => {
+  it("allows only itself to connect when no error reporting is built in", () => {
+    const csp = buildCsp({ isDev: false, reportUri: null });
+    expect(csp).toContain("connect-src 'self';");
+    expect(csp).not.toContain("sentry");
+  });
+
+  it("adds the Sentry ingest origin when one is given", () => {
+    const csp = buildCsp({
+      isDev: false,
+      reportUri: null,
+      connectOrigins: ["https://o1.ingest.sentry.io"],
+    });
+    expect(csp).toContain("connect-src 'self' https://o1.ingest.sentry.io;");
+  });
+
+  it("allows self and blocks framing and plugins", () => {
     const csp = buildCsp({ isDev: false, reportUri: null });
     expect(csp).toContain("default-src 'self'");
-    expect(csp).toContain("connect-src 'self' https://*.sentry.io");
+    expect(csp).toContain("object-src 'none'");
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).not.toContain("unsafe-eval");
     expect(csp).not.toContain("report-uri");
@@ -49,7 +78,19 @@ describe("buildCsp", () => {
 });
 
 describe("securityHeaders", () => {
-  it("ships the CSP as report-only alongside the baseline headers", () => {
+  it("enforces the CSP when asked to", () => {
+    const headers = Object.fromEntries(
+      securityHeaders({
+        isDev: false,
+        sentryDsn: undefined,
+        enforceCsp: true,
+      }).map((h) => [h.key, h.value])
+    );
+    expect(headers["Content-Security-Policy"]).toContain("default-src 'self'");
+    expect(headers["Content-Security-Policy-Report-Only"]).toBeUndefined();
+  });
+
+  it("ships the CSP as report-only by default alongside the baseline headers", () => {
     const headers = Object.fromEntries(
       securityHeaders({ isDev: false, sentryDsn: undefined }).map((h) => [
         h.key,

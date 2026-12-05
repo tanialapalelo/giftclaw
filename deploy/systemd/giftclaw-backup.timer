@@ -1,0 +1,17 @@
+# Runs giftclaw-backup.service every night. See docs/runbooks/backup.md.
+#
+# The time is deliberately not on the hour, and the random delay spreads it
+# further, so it does not pile onto other jobs on the shared server.
+# Persistent=true runs a missed backup after the server was off at that time.
+[Unit]
+Description=Nightly GiftClaw database backup
+
+[Timer]
+OnCalendar=*-*-* 03:17:00
+RandomizedDelaySec=10min
+AccuracySec=1min
+Persistent=true
+Unit=giftclaw-backup.service
+
+[Install]
+WantedBy=timers.target

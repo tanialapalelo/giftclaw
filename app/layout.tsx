@@ -15,8 +15,13 @@ const bodyFont = Inter({
   variable: "--font-body",
 });
 
-const APP_URL =
-  process.env.NEXT_PUBLIC_APP_URL ?? "https://giftclaw.vercel.app";
+// Inlined at build time (the Docker image is built with the real domain).
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+
+// Vercel Analytics and Speed Insights only work on Vercel (they post to
+// /_vercel/* paths that do not exist when self-hosted), and they record full
+// paths including capability links. Off unless the build sets this to "1".
+const VERCEL_ANALYTICS = process.env.NEXT_PUBLIC_VERCEL_ANALYTICS === "1";
 
 export const metadata: Metadata = {
   metadataBase: new URL(APP_URL),
@@ -87,8 +92,8 @@ export default function RootLayout({
     <html lang="en" className={`${pixelFont.variable} ${bodyFont.variable}`}>
       <body className="antialiased">
         <main>{children}</main>
-        <Analytics />
-        <SpeedInsights />
+        {VERCEL_ANALYTICS && <Analytics />}
+        {VERCEL_ANALYTICS && <SpeedInsights />}
       </body>
     </html>
   );

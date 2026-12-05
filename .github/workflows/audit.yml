@@ -1,0 +1,38 @@
+name: Dependency audit
+
+# Weekly, and on demand. This is deliberately not part of the pull request
+# checks: a newly published advisory would turn every unrelated change red.
+# A failure here is the reminder to update dependencies.
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Audit dependencies (high and critical)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Audit the app
+        run: pnpm audit --audit-level=high
+
+      - name: Audit the migration tools
+        run: npm audit --audit-level=high
+        working-directory: deploy/migrate

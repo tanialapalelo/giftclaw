@@ -20,28 +20,29 @@ Tell us about your friend → AI suggests 8 personalized gifts → Share the cla
 - **Privacy by Design**: Budget and notes are never exposed to the receiver, and the play page receives only the friend's name, interests, and hobbies (never the private id). Gift details are still sent to the receiver's browser for the claw game. Two separate UUIDs: private `/friends/[id]` and shareable `/play/[shareToken]`
 - **4 Themes**: Soft & Elegant 🌸, Bold & Cool ⚡, Cute & Playful 🧸, Classic Arcade 🎪
 - **Smart Caching**: AI results cached in DB; no redundant API calls for the same profile
-- **Rate Limiting**: Per-action Upstash Redis sliding-window limits per IP on gift generation, profile create/update, and game grabs/history; see `lib/rate-limit.ts`
-- **Observability**: Sentry error tracking + Vercel Analytics + Speed Insights
+- **Rate Limiting**: Per-action Redis sliding-window limits per visitor on gift generation, profile create/update, and game grabs/history, plus a global hourly ceiling on AI calls; see `lib/rate-limit.ts`
+- **Observability**: Structured JSON logs with ids, emails, and addresses removed; Sentry error tracking and Vercel Analytics are optional and off unless configured
+- **Self-hosted**: Runs as a Docker Compose stack (app, Postgres, Redis) behind nginx and Cloudflare, with nightly backups, one-command deploys and rollbacks; see [docs/runbooks](docs/runbooks/README.md)
 - **Recent Profiles**: localStorage remembers your last 5 profiles, no login required
 
 ---
 
 ## 🛠️ Tech Stack
 
-| Layer          | Technology                                                        |
-| -------------- | ----------------------------------------------------------------- |
-| Framework      | [Next.js 16](https://nextjs.org) (App Router, Turbopack)          |
-| Language       | TypeScript (strict)                                               |
-| Styling        | Tailwind CSS v4                                                   |
-| Database       | PostgreSQL via [Supabase](https://supabase.com)                   |
-| ORM            | [Prisma 7](https://prisma.io)                                     |
-| AI             | [Google Gemini 2.5 Flash](https://ai.google.dev)                  |
-| Rate Limiting  | [Upstash Redis](https://upstash.com)                              |
-| Error Tracking | [Sentry](https://sentry.io)                                       |
-| Analytics      | [Vercel Analytics](https://vercel.com/analytics) + Speed Insights |
-| Testing        | Vitest (unit) + Playwright (e2e)                                  |
-| CI             | GitHub Actions                                                    |
-| Deployment     | [Vercel](https://vercel.com)                                      |
+| Layer          | Technology                                                |
+| -------------- | --------------------------------------------------------- |
+| Framework      | [Next.js 16](https://nextjs.org) (App Router, Turbopack)  |
+| Language       | TypeScript (strict)                                       |
+| Styling        | Tailwind CSS v4                                           |
+| Database       | PostgreSQL 17 (private container, nightly backups to R2)  |
+| ORM            | [Prisma 7](https://prisma.io)                             |
+| AI             | [Google Gemini 2.5 Flash](https://ai.google.dev)          |
+| Rate Limiting  | Redis 7 (private container)                               |
+| Error Tracking | [Sentry](https://sentry.io) (optional, off by default)    |
+| Analytics      | Vercel Analytics (optional, off by default)               |
+| Testing        | Vitest (unit) + Playwright (e2e) + script and nginx tests |
+| CI             | GitHub Actions                                            |
+| Deployment     | Docker Compose + nginx on a VPS, behind Cloudflare        |
 
 ---
 
@@ -49,11 +50,11 @@ Tell us about your friend → AI suggests 8 personalized gifts → Share the cla
 
 ### Prerequisites
 
-- Node.js 22+
+- Node.js 24 (the version production runs)
 - pnpm
-- PostgreSQL database (Supabase free tier works)
+- A PostgreSQL database (a local container is fine)
 - Google AI Studio API key
-- Upstash Redis database
+- Redis (optional for development: without it, rate limits are kept in memory)
 
 ### 1. Clone & Install
 
@@ -65,35 +66,16 @@ pnpm install
 
 ### 2. Environment Variables
 
-Copy `.env.example` to `.env` and fill in the values:
+Copy `.env.example` to `.env` and fill in the values. Every setting is
+explained in the file. For development you only need a database and a Gemini
+key:
 
 ```bash
 cp .env.example .env
 ```
 
-```env
-# Required: PostgreSQL (Supabase) - pooled connection, used for app queries
-DATABASE_URL="postgresql://postgres.xxxx:password@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres?sslmode=require"
-
-# Required: PostgreSQL (Supabase) - direct connection, used only for migrations
-DIRECT_URL="postgresql://postgres.xxxx:password@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres"
-
-# Required: Google Gemini AI
-GEMINI_API_KEY="AIza..."
-
-# Required: Upstash Redis (rate limiting)
-UPSTASH_REDIS_REST_URL="https://xxxx.upstash.io"
-UPSTASH_REDIS_REST_TOKEN="xxxx"
-
-# Required: Sentry (error monitoring)
-NEXT_PUBLIC_SENTRY_DSN="https://...@o0.ingest.sentry.io/0"
-SENTRY_AUTH_TOKEN="sntrys_..."
-SENTRY_ORG="your-org-slug"
-SENTRY_PROJECT="your-project-slug"
-
-# Optional: used for SEO/OG metadata (defaults to giftclaw.vercel.app)
-NEXT_PUBLIC_APP_URL="https://your-domain.com"
-```
+The production stack reads a different file, `.env.production.example`, described in
+[docs/runbooks/first-time-setup.md](docs/runbooks/first-time-setup.md).
 
 ### 3. Database Setup
 
@@ -109,6 +91,37 @@ pnpm dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) 🎉
+
+---
+
+## 🚢 Running in Production
+
+GiftClaw is meant to run on its own server as a Docker Compose stack:
+
+```
+visitor → Cloudflare → nginx (TLS, limits) → app on 127.0.0.1 → Postgres + Redis (private network)
+```
+
+- `Dockerfile` builds a small non-root image; `compose.prod.yml` defines the app,
+  Postgres, Redis and the one-shot migration job. Nothing but nginx is exposed to
+  the internet, and no secret is baked into an image.
+- `scripts/deploy.sh <tag>` builds, migrates, starts the new version, waits for
+  `/api/health`, and rolls back on its own if the new version is unhealthy.
+  `scripts/deploy.sh --rollback <tag>` goes back in seconds.
+- `deploy/nginx/` is the nginx site, `deploy/systemd/` has the backup and
+  housekeeping timers, and `scripts/` has backup, restore, restore drill and the
+  Supabase export.
+- **Try the whole stack on your own machine** (needs Docker, no real API key):
+
+  ```bash
+  scripts/smoke-local.sh up        # builds, migrates, starts on http://127.0.0.1:3020
+  tests/smoke/flows.sh             # page-level checks against it
+  scripts/smoke-local.sh down      # stops it and deletes its data
+  ```
+
+Step-by-step guides (first-time setup, Cloudflare, deploy, rollback, backup,
+restore, moving data from Supabase, retention, open decisions, residual risks) are
+in [docs/runbooks](docs/runbooks/README.md).
 
 ---
 
@@ -156,7 +169,12 @@ giftclaw/
 │   ├── constants.ts                # MAX_ATTEMPTS and other game constants
 │   ├── gemini.ts                   # Google Gemini AI client + structured schema
 │   ├── prisma.ts                   # Prisma client singleton
-│   ├── rate-limit.ts               # Upstash sliding-window rate limiter
+│   ├── env.ts                      # Production settings check at startup
+│   ├── health.ts                   # Health check behind /api/health
+│   ├── logger.ts                   # Structured JSON logs (ids, emails, IPs removed)
+│   ├── privacy.ts                  # Scrubbing shared by logs and error reports
+│   ├── rate-limit.ts               # Redis sliding-window rate limiter (memory fallback)
+│   ├── retention.ts                # Optional deletion of old profiles (off by default)
 │   ├── themes.ts                   # Theme definitions (4 themes)
 │   ├── utils.ts                    # isValidUUID + shared utilities
 │   ├── validations.ts              # Zod schemas with honeypot + sanitization
@@ -164,9 +182,21 @@ giftclaw/
 ├── prisma/
 │   ├── schema.prisma               # Friend, GiftSuggestion, GameResult models
 │   └── migrations/
+├── Dockerfile                      # Production image (app and migration tools)
+├── compose.prod.yml                # Production stack: app, Postgres, Redis, migrations
+├── db/init/                        # Creates the app's database user on first start
+├── deploy/
+│   ├── nginx/                      # nginx site for the server
+│   ├── systemd/                    # Backup and housekeeping timers
+│   └── migrate/                    # Pinned tools that run `prisma migrate deploy`
+├── scripts/                        # deploy, backup, restore, Supabase export, checks
+├── docs/runbooks/                  # Step-by-step guides for running it
 ├── tests/
 │   ├── unit/                       # Vitest unit tests
-│   └── e2e/                        # Playwright end-to-end tests
+│   ├── e2e/                        # Playwright end-to-end tests
+│   ├── scripts/                    # Backup and restore tests against a real Postgres
+│   ├── nginx/                      # nginx config tests on nginx 1.24
+│   └── smoke/                      # Local rehearsal helpers and page-level checks
 └── types/
     └── index.ts                    # FriendProfile, GiftSuggestion, GiftAnalysisResult
 ```
@@ -189,7 +219,8 @@ giftclaw/
    → Can edit profile at any time (clears AI cache for fresh suggestions)
 
 4. Receiver opens /play/[shareToken]
-   → Sees only name + claw machine, zero budget/notes/gift names
+   → Sees the name + claw machine; budget and notes are never sent
+     (gift details are in the page data for the game, an open decision)
    → Moves claw with ◀ ▶ or arrow keys, grabs with GRAB or Space
    → Claw drops to the visual box position → lifts → drops through chute
    → Reveal panel shows a mood-based vibe clue (not the gift name)
@@ -201,7 +232,7 @@ giftclaw/
    → "GIFT TO BUY" section shows what to purchase
 
 6. AI generation (lazy, on first visit):
-   → Rate limit check (5 req/min/IP for this action, via Upstash sliding window)
+   → Rate limit check (5 req/min/visitor for this action, plus a global hourly ceiling, via a Redis sliding window)
    → Gemini 2.5 Flash generates 8 gifts with unique emoji per gift
    → Result cached in DB, subsequent visits served from cache
 ```
@@ -210,11 +241,13 @@ giftclaw/
 
 ## 🔒 Privacy & Security
 
-- **Two-UUID model**: `id` (private, gift giver only) and `shareToken` (receiver link). The play page resolves everything by `shareToken` on the server and never sends the private `id` to the receiver (backed by React taint APIs), so the receiver cannot reach the giver dashboard.
+- **Two-UUID model**: `id` (private, gift giver only) and `shareToken` (receiver link). The play page resolves everything by `shareToken` on the server and never sends the private `id` to the receiver, so the receiver cannot reach the giver dashboard. This holds because the receiver's code never selects the id, the share-token row is blocked from being passed to browser code (React's object-reference taint), and `tests/smoke/flows.sh` checks the receiver's HTML for the id. The id itself is deliberately not tainted: React's unique-value taint is process-wide and made the giver's own page fail after a receiver visit.
 - **Field-level select**: `getFriendByShareToken` returns only `name`, `theme`, `shareToken`, `interests`, `hobbies`, `validUntil` (no `id`); budget and notes never leave the server for receiver requests.
-- **Rate limiting**: Each mutating action has its own per-IP Upstash Redis sliding-window limit (limits live in `lib/rate-limit.ts`); Gemini generation is the tightest at 5 per minute. Fails open, with a Sentry report, if Redis is unavailable.
-- **Request hardening**: Server Action bodies are capped at 64 KB and `validUntil` must be a valid `YYYY-MM-DD` date.
-- **Security headers**: Every response carries `nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, and a restrictive `Permissions-Policy`; `X-Powered-By` is off. A Content-Security-Policy ships in report-only mode (violations go to Sentry, nothing is blocked), and `/friends/*` pages are `noindex, nofollow`. Policy lives in `lib/security-headers.ts`.
+- **Rate limiting**: Each mutating action has its own per-visitor Redis sliding-window limit (limits live in `lib/rate-limit.ts`); Gemini generation is the tightest at 5 per minute, with a global hourly ceiling on top. If Redis is unavailable the limiter falls back to per-process counters (weaker, not off) and `/api/health` reports `degraded`. nginx adds a coarser limit in front.
+- **Request hardening**: Server Action bodies are capped at 64 KB (nginx at 256 KB) and `validUntil` must be a valid `YYYY-MM-DD` date.
+- **Security headers**: Every response carries `nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, and a restrictive `Permissions-Policy`; `X-Powered-By` is off, and nginx adds HSTS. A Content-Security-Policy is enforced in production builds (set `CSP_REPORT_ONLY=1` at build time to ship it report-only), and `/friends/*` pages are `noindex, nofollow`. Policy lives in `lib/security-headers.ts`.
+- **Private logs**: Logs and error reports remove profile ids, emails, IP addresses, and database error text, and never include request bodies. The nginx access log hides ids and the end of each address.
+- **Known gaps**: What is not covered, and the open product decisions (receiver data scope, AI privacy, retention), are listed in [docs/runbooks/security.md](docs/runbooks/security.md) and [docs/runbooks/open-decisions.md](docs/runbooks/open-decisions.md).
 - **Input sanitization**: Zod schema trims whitespace and strips HTML tags on all string inputs server-side.
 - **Honeypot field**: Hidden `_honeypot` field in the create form; non-empty value rejects the submission silently.
 - **UUID guard**: All `[id]` and `[shareToken]` routes validate format before hitting the DB.
@@ -236,7 +269,25 @@ pnpm test:e2e
 
 # E2E with UI
 pnpm test:e2e:ui
+
+# Shell scripts (needs shellcheck)
+pnpm lint:shell
+
+# Backup, restore, restore drill and Supabase export against a throwaway
+# Postgres in Docker (needs Docker)
+pnpm test:scripts
+
+# nginx site: parse the config only, or the full check against the local
+# rehearsal stack (scripts/smoke-local.sh up)
+tests/nginx/check.sh --config-only
+pnpm test:nginx
+
+# Page-level checks against the local rehearsal stack
+pnpm test:smoke
 ```
+
+The rate limiter's tests against a real Redis run when `TEST_REDIS_URL` is set
+(CI sets it); otherwise they are skipped.
 
 ---
 
@@ -256,7 +307,8 @@ git commit -m "feat: description of change"
 git push origin feat/your-feature
 
 # 4. Open a Pull Request on GitHub → CI runs automatically
-#    (type-check + lint + unit tests + build)
+#    (type-check + lint + unit tests + build, production images,
+#    shell scripts, and the backup/restore tests)
 
 # 5. Merge via "Squash and merge" for a clean main history
 ```
@@ -264,7 +316,7 @@ git push origin feat/your-feature
 **Recommended branch protection rules** for `main` (GitHub → Settings → Branches):
 
 - ✅ Require a pull request before merging
-- ✅ Require status checks: `quality` and `build`
+- ✅ Require status checks: `quality`, `build`, `docker`, and `scripts`
 - ✅ Require branches to be up to date before merging
 
 ---

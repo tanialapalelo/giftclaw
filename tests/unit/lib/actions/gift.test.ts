@@ -18,6 +18,7 @@ vi.mock("@/lib/prisma", () => ({
 // Rate limiting is covered in rate-limit.test.ts; here every call is allowed
 vi.mock("@/lib/rate-limit", () => ({
   checkRateLimit: vi.fn(async () => ({ success: true })),
+  checkGeminiGlobalLimit: vi.fn(async () => ({ success: true })),
 }));
 
 // Import after mock, so we get the mocked version
@@ -374,6 +375,7 @@ describe("getGiftSuggestions", () => {
     vi.doMock("@/lib/gemini", () => ({ analyzeGifts }));
     vi.doMock("@/lib/rate-limit", () => ({
       checkRateLimit: vi.fn().mockResolvedValue({ success: true }),
+      checkGeminiGlobalLimit: vi.fn().mockResolvedValue({ success: true }),
     }));
     vi.doMock("next/headers", () => ({
       headers: vi.fn().mockResolvedValue(new Headers()),

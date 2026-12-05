@@ -3,6 +3,13 @@ import type { NextConfig } from "next";
 import { securityHeaders } from "./lib/security-headers";
 
 const nextConfig: NextConfig = {
+  // Self-hosting: `next build` emits .next/standalone, a minimal server with
+  // only the files the app needs. The production Dockerfile runs it.
+  output: "standalone",
+  // Identifies the build so a browser holding an older page reloads cleanly
+  // after a deploy instead of calling a server action the new build lacks.
+  // Set by the image build (DEPLOYMENT_ID build arg); unset in local dev.
+  deploymentId: process.env.DEPLOYMENT_ID || undefined,
   experimental: {
     // Enables React's taint APIs (lib/taint.ts) so receiver-facing data
     // can't be passed whole to a client component by mistake
@@ -21,46 +28,30 @@ const nextConfig: NextConfig = {
         headers: securityHeaders({
           isDev: process.env.NODE_ENV === "development",
           sentryDsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
+          enforceCsp:
+            process.env.NODE_ENV === "production" &&
+            process.env.CSP_REPORT_ONLY !== "1",
         }),
       },
     ];
   },
 };
 
-export default withSentryConfig(nextConfig, {
-  // For all available options, see:
-  // https://www.npmjs.com/package/@sentry/webpack-plugin#options
-
-  org: process.env.SENTRY_ORG,
-
-  project: process.env.SENTRY_PROJECT,
-
-  // Only print logs for uploading source maps in CI
-  silent: !process.env.CI,
-
-  // For all available options, see:
-  // https://docs.sentry.io/platforms/javascript/guides/nextjs/manual-setup/
-
-  // Upload a larger set of source maps for prettier stack traces (increases build time)
-  widenClientFileUpload: true,
-
-  // Uncomment to route browser requests to Sentry through a Next.js rewrite to circumvent ad-blockers.
-  // This can increase your server load as well as your hosting bill.
-  // Note: Check that the configured route will not match with your Next.js middleware, otherwise reporting of client-
-  // side errors will fail.
-  // tunnelRoute: "/monitoring",
-
-  webpack: {
-    // Enables automatic instrumentation of Vercel Cron Monitors. (Does not yet work with App Router route handlers.)
-    // See the following for more information:
-    // https://docs.sentry.io/product/crons/
-    // https://vercel.com/docs/cron-jobs
-    automaticVercelMonitors: true,
-
-    // Tree-shaking options for reducing bundle size
-    treeshake: {
-      // Automatically tree-shake Sentry logger statements to reduce bundle size
-      removeDebugLogging: true,
-    },
-  },
-});
+// Sentry's build plugin (source map upload, route instrumentation) is only
+// applied when browser reporting is built in. The server side reports through
+// instrumentation.ts whenever SENTRY_DSN is set at runtime, with or without it.
+export default process.env.NEXT_PUBLIC_SENTRY_DSN
+  ? withSentryConfig(nextConfig, {
+      org: process.env.SENTRY_ORG,
+      project: process.env.SENTRY_PROJECT,
+      // Only print logs for uploading source maps in CI
+      silent: !process.env.CI,
+      // Source maps are only uploaded when SENTRY_AUTH_TOKEN is present
+      widenClientFileUpload: Boolean(process.env.SENTRY_AUTH_TOKEN),
+      webpack: {
+        treeshake: {
+          removeDebugLogging: true,
+        },
+      },
+    })
+  : nextConfig;
