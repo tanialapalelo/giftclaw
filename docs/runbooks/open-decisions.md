@@ -30,10 +30,16 @@ private id.
 
 ## D5: personal data sent to outside services, and a privacy notice
 
-**Today.** The AI request to Gemini contains the friend's **name**, interests,
-dislikes and free-text **notes**: information about a real third person. On
-Google's free API tier, prompts may be used to improve Google's products. A
-privacy notice does not exist.
+**Decision (option b).** Free tier, the friend's name is removed from the prompt,
+and the notes field warns people not to enter sensitive details.
+
+**Today.** The AI request to Gemini contains interests, hobbies, dislikes and
+free-text **notes** about a real third person. The friend's name is not sent: it
+is left out of the prompt, and where it appears inside the free-text fields it is
+replaced by "this person" (`redactName` in `lib/gemini.ts`; this is best effort,
+so nicknames and other identifying details can still get through). On Google's
+free API tier, prompts may be used to improve Google's products. A dedicated
+privacy page does not exist.
 
 **Already in place.**
 
@@ -47,9 +53,8 @@ privacy notice does not exist.
 - The nginx access log hides profile ids and the end of each address, and does
   not record the Referer.
 
-**Not done.** Removing the friend's name from the prompt (the audit says it is
-not needed for good suggestions), moving to a paid Gemini tier, and writing and
-linking a privacy page.
+**Not done.** Moving to a paid Gemini tier, and writing and linking a privacy
+page.
 
 | Option                                                                   | What it means                              |
 | ------------------------------------------------------------------------ | ------------------------------------------ |
