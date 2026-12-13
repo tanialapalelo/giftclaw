@@ -64,6 +64,12 @@ page.
 
 ## D7: how long data is kept, and whether owners can delete it
 
+**Decision (option b).** Keep data for now, and give owners a delete button.
+Automatic deletion stays off (`RETENTION_DAYS=0`) and can be switched on later.
+The owner page has a two-click "delete profile" button. It removes the profile,
+its gift ideas and its results at once. Deleted data stays in backups until the
+R2 lifecycle rule expires them (30 days).
+
 **Today.** Every profile, suggestion and grab is kept forever, and owners have no
 delete button. Backups keep what existed on the night they were taken.
 
@@ -76,7 +82,6 @@ See [retention.md](retention.md).
 **Not done.**
 
 - Choosing the number of days.
-- An owner-facing "delete this profile" button and action.
 - The backup expiry period (an R2 lifecycle rule, see [backup.md](backup.md)),
   which decides how long a deleted profile survives in old backups.
 

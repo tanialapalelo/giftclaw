@@ -233,6 +233,7 @@ type Limiters = {
   giftSuggestions: RateLimiter;
   createFriend: RateLimiter;
   updateFriend: RateLimiter;
+  deleteFriend: RateLimiter;
   saveGameResult: RateLimiter;
   // Also runs on every giver/receiver page render, so keep it generous
   readGameResults: RateLimiter;
@@ -246,6 +247,7 @@ function getLimiters(): Limiters {
     giftSuggestions: makeLimiter("gift-suggestions", 5, MINUTE),
     createFriend: makeLimiter("create-friend", 10, HOUR),
     updateFriend: makeLimiter("update-friend", 30, HOUR),
+    deleteFriend: makeLimiter("delete-friend", 10, HOUR),
     saveGameResult: makeLimiter("save-game-result", 20, MINUTE),
     readGameResults: makeLimiter("read-game-results", 60, MINUTE),
   };

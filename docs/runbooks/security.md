@@ -63,12 +63,12 @@ restore. See [backup.md](backup.md) and [restore.md](restore.md).
 1. **Links are the only key.** Anyone who has a profile link has full owner
    access (see results, edit). A link in a chat, a screenshot or browser history
    can be reused. Mitigations: random identifiers, no referrer, no indexing, and
-   ids masked in the access log. There is no way to revoke a link other than
-   deleting the profile by hand.
+   ids masked in the access log. The owner can delete the profile from its page, which
+   kills both links; there is no way to revoke just one.
 2. **The receiver can read the gifts in the page source** (open decision D2).
 3. **Interests, hobbies, dislikes and free-text notes go to Google's Gemini API** (open decision D5). The friend's name is stripped, but notes can still identify someone, and on the free tier Google may use prompts to improve its products. The notes field warns people about this.
-4. **No automatic deletion and no owner delete button by default** (open decision
-   D7). Deleted data also remains in backups until they expire.
+4. **No automatic deletion by default** (open decision D7). Owners can delete a
+   profile with the delete button. Deleted data also remains in backups until they expire.
 5. **The CSP still allows inline scripts and styles** (`'unsafe-inline'`). The
    framework's own startup scripts need it unless every page is rendered
    per request with a nonce. Without third-party origins, `object-src 'none'`
