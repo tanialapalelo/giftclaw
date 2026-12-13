@@ -66,7 +66,7 @@ restore. See [backup.md](backup.md) and [restore.md](restore.md).
    ids masked in the access log. There is no way to revoke a link other than
    deleting the profile by hand.
 2. **The receiver can read the gifts in the page source** (open decision D2).
-3. **Friend names and notes go to Google's Gemini API** (open decision D5).
+3. **Interests, hobbies, dislikes and free-text notes go to Google's Gemini API** (open decision D5). The friend's name is stripped, but notes can still identify someone, and on the free tier Google may use prompts to improve its products. The notes field warns people about this.
 4. **No automatic deletion and no owner delete button by default** (open decision
    D7). Deleted data also remains in backups until they expire.
 5. **The CSP still allows inline scripts and styles** (`'unsafe-inline'`). The
