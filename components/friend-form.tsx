@@ -349,8 +349,16 @@ export function FriendForm({
           placeholder="e.g. She just got promoted, loves vintage aesthetic..."
           defaultValue={initialData?.notes ?? ""}
           disabled={locked}
+          aria-describedby="friend-notes-hint"
           className="w-full rounded-lg border border-gray-700 bg-gray-800 px-4 py-3 font-body text-base text-white placeholder:text-gray-500 outline-none focus:border-yellow-400 disabled:opacity-50"
         />
+        <p
+          id="friend-notes-hint"
+          className="mt-1 font-body text-xs text-gray-500"
+        >
+          Notes are sent to Google&apos;s AI to write gift ideas. Don&apos;t
+          include sensitive details such as health, address or contact info.
+        </p>
       </div>
 
       <div>
