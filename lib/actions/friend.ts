@@ -10,6 +10,7 @@ import {
 import { isValidUUID } from "@/lib/utils";
 import { taintObjectReference } from "@/lib/taint";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { logger } from "@/lib/logger";
 import type { Friend } from "@prisma/client";
 
 // Fields that feed the Gemini prompt / affect which gifts get suggested.
@@ -222,4 +223,33 @@ export async function updateFriend(id: string, formData: unknown) {
     shareToken: friend.shareToken,
     regenerated: giftFieldsChanged,
   };
+}
+
+// Owner-only: the giver's private id is the capability, and this action is only
+// wired to the owner page. The receiver code never sees that id, so a receiver
+// cannot call it. GiftSuggestion and GameResult rows go with the friend
+// (onDelete: Cascade in the schema). deleteMany instead of delete so a repeat
+// call, or a profile that is already gone, is a no-op rather than an error.
+export async function deleteFriend(id: string) {
+  if (!isValidUUID(id)) return { error: "Invalid ID" };
+
+  const rateLimit = await checkRateLimit("deleteFriend");
+  if (!rateLimit.success) {
+    return { error: "Too many deletions. Try again later." };
+  }
+
+  // Never log the id: it is the private link (see lib/privacy.ts)
+  try {
+    const { count } = await prisma.friend.deleteMany({ where: { id } });
+    logger.info("profile deleted", { deleted: count });
+  } catch {
+    // Database error text is not logged or returned; it can hold ids
+    logger.error("profile delete failed");
+    return { error: "Couldn't delete the profile. Try again." };
+  }
+
+  revalidatePath("/");
+  revalidatePath(`/friends/${id}`);
+
+  return { success: true as const };
 }

@@ -8,6 +8,7 @@ import { PixelButton } from "@/components/ui/pixel-button";
 import { isValidUUID } from "@/lib/utils";
 import { CopyLinkButton } from "@/components/copy-link-button";
 import { RefreshOnFocus } from "@/components/refresh-on-focus";
+import { DeleteProfileButton } from "@/components/delete-profile-button";
 import { getGameResultsForFriend } from "@/lib/actions/game";
 import { getVibeFromGift } from "@/lib/vibe";
 import { MAX_ATTEMPTS } from "@/lib/constants";
@@ -244,6 +245,8 @@ export default async function FriendPage({
               ✏️ EDIT PROFILE
             </PixelButton>
           </Link>
+
+          <DeleteProfileButton id={id} name={friend.name} />
         </div>
 
         {/* ── RESULTS ── */}

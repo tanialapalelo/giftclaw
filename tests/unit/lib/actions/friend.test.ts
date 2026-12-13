@@ -5,6 +5,7 @@ import {
   getFriend,
   getFriendByShareToken,
   updateFriend,
+  deleteFriend,
 } from "@/lib/actions/friend";
 
 // Mock all prisma module
@@ -15,6 +16,7 @@ vi.mock("@/lib/prisma", () => ({
       findUnique: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
+      deleteMany: vi.fn(),
     },
     gameResult: {
       count: vi.fn(),
@@ -398,5 +400,60 @@ describe("getFriendByShareToken", () => {
     const args = vi.mocked(prisma.friend.findUnique).mock.calls[0][0];
     expect(args.select).toBeDefined();
     expect(args.select).not.toHaveProperty("id");
+  });
+});
+
+describe("deleteFriend", () => {
+  const id = "123e4567-e89b-42d3-a456-426614174000";
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(checkRateLimit).mockResolvedValue({ success: true });
+  });
+
+  it("rejects an invalid id without touching the database", async () => {
+    const result = await deleteFriend("not-a-uuid");
+    expect(result).toEqual({ error: "Invalid ID" });
+    expect(checkRateLimit).not.toHaveBeenCalled();
+    expect(prisma.friend.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("is rate limited", async () => {
+    vi.mocked(checkRateLimit).mockResolvedValue({
+      success: false,
+      limit: 10,
+      remaining: 0,
+    });
+    const result = await deleteFriend(id);
+    expect(result).toEqual({ error: "Too many deletions. Try again later." });
+    expect(checkRateLimit).toHaveBeenCalledWith("deleteFriend");
+    expect(prisma.friend.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("deletes the profile by its private id", async () => {
+    vi.mocked(prisma.friend.deleteMany).mockResolvedValue({ count: 1 });
+    const result = await deleteFriend(id);
+    expect(result).toEqual({ success: true });
+    expect(prisma.friend.deleteMany).toHaveBeenCalledWith({ where: { id } });
+  });
+
+  it("treats an already-deleted profile as success", async () => {
+    vi.mocked(prisma.friend.deleteMany).mockResolvedValue({ count: 0 });
+    expect(await deleteFriend(id)).toEqual({ success: true });
+  });
+
+  it("returns a generic error and does not leak database text", async () => {
+    vi.mocked(prisma.friend.deleteMany).mockRejectedValue(
+      new Error(`connection lost for friend ${id}`)
+    );
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const result = await deleteFriend(id);
+    expect(result).toEqual({
+      error: "Couldn't delete the profile. Try again.",
+    });
+    const logged = spy.mock.calls.flat().join(" ");
+    expect(logged).not.toContain(id);
+    expect(logged).not.toContain("connection lost");
+    spy.mockRestore();
   });
 });

@@ -33,6 +33,15 @@ export function getProfilesFromLocalStorage(): SavedProfile[] {
   }
 }
 
+export function removeProfileFromLocalStorage(id: string) {
+  try {
+    const remaining = getProfilesFromLocalStorage().filter((p) => p.id !== id);
+    localStorage.setItem("giftclaw_profiles", JSON.stringify(remaining));
+  } catch {
+    // Silent fail: localStorage can be disabled in private browsing
+  }
+}
+
 const THEME_EMOJI: Record<string, string> = {
   soft: "✨",
   bold: "⚡",
