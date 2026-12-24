@@ -127,6 +127,29 @@ someone learns the server's address.
 After this, `verify-deploy.sh <HOSTNAME> --direct` fails (it has no Cloudflare
 client certificate). That is expected: test through Cloudflare instead.
 
+## 6. Recommended: a flood guard for the AI actions
+
+The app limits each address and caps AI calls per hour, but a flood can still
+use up that hourly cap for everyone. A rate limiting rule stops bursts at the
+edge. In Cloudflare: **Security**, **WAF**, **Rate limiting rules**, create one
+with these values. Match on the hostname, because the zone serves other sites.
+
+| Field    | Value                                                       |
+| -------- | ----------------------------------------------------------- |
+| Match    | Hostname equals `<HOSTNAME>` and request method equals POST |
+| Count by | IP address                                                  |
+| Rate     | 30 requests per 10 seconds                                  |
+| Action   | Block for 10 seconds                                        |
+
+## If visitors get error 525
+
+Cloudflare reached nginx but the TLS handshake failed. Failed handshakes never
+appear in the access log. Set this site's `error_log` to `info`, reload, make
+one request and read the reason, then set it back to `warn`. If it says
+`bad cipher`, look for `ssl_protocols`, `ssl_session_*` or cipher lines in this
+site's file and remove them: sites sharing an address and port must agree on
+them, and a plain `curl` to the server will not show the problem.
+
 ## Undo
 
 - To take the site off Cloudflare quickly: set the DNS record to **DNS only**
