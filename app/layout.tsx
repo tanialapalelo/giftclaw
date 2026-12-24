@@ -1,18 +1,18 @@
-import type { Metadata } from "next";
-import { Press_Start_2P, Inter } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Figtree, Lilita_One } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 
-const pixelFont = Press_Start_2P({
+const signFont = Lilita_One({
   weight: "400",
-  subsets: ["latin"],
-  variable: "--font-pixel",
+  subsets: ["latin", "latin-ext"],
+  variable: "--font-sign",
 });
 
-const bodyFont = Inter({
-  subsets: ["latin"],
-  variable: "--font-body",
+const textFont = Figtree({
+  subsets: ["latin", "latin-ext"],
+  variable: "--font-text",
 });
 
 // Inlined at build time (the Docker image is built with the real domain).
@@ -26,14 +26,14 @@ const VERCEL_ANALYTICS = process.env.NEXT_PUBLIC_VERCEL_ANALYTICS === "1";
 export const metadata: Metadata = {
   metadataBase: new URL(APP_URL),
   title: {
-    default: "GiftClaw: Find the Perfect Gift",
+    default: "GiftClaw: gift ideas in a claw machine",
     template: "%s | GiftClaw",
   },
   description:
-    "Tell us about your friend, get 8 AI-personalized gift ideas, then share a retro claw machine link. They play to reveal their gift. No login required.",
+    "Describe a friend, get eight gift ideas, and send them a claw machine to play. You find out what to buy, they only get clues. No account needed.",
   keywords: [
     "gift finder",
-    "AI gift ideas",
+    "gift ideas",
     "personalized gifts",
     "claw machine game",
     "gift suggestions",
@@ -45,23 +45,23 @@ export const metadata: Metadata = {
     type: "website",
     url: APP_URL,
     siteName: "GiftClaw",
-    title: "GiftClaw: Find the Perfect Gift",
+    title: "GiftClaw: gift ideas in a claw machine",
     description:
-      "AI gift suggestions wrapped in a retro arcade claw machine. Share the link, let them play.",
+      "Eight gift ideas in a claw machine. They grab three, you find out what to buy.",
     images: [
       {
         url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: "GiftClaw: AI-powered gift finder with a claw machine game",
+        alt: "A red claw machine holding a wrapped gift",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "GiftClaw: Find the Perfect Gift",
+    title: "GiftClaw: gift ideas in a claw machine",
     description:
-      "AI gift suggestions wrapped in a retro arcade claw machine. Share the link, let them play.",
+      "Eight gift ideas in a claw machine. They grab three, you find out what to buy.",
     images: ["/og-image.png"],
   },
   robots: {
@@ -79,8 +79,13 @@ export const metadata: Metadata = {
       { url: "/favicon.ico", sizes: "any" },
       { url: "/icon.svg", type: "image/svg+xml" },
     ],
+    apple: "/icon-192.png",
   },
   manifest: "/manifest.webmanifest",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#e6eef0",
 };
 
 export default function RootLayout({
@@ -89,7 +94,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${pixelFont.variable} ${bodyFont.variable}`}>
+    <html lang="en" className={`${signFont.variable} ${textFont.variable}`}>
       <body className="antialiased">
         <main>{children}</main>
         {VERCEL_ANALYTICS && <Analytics />}

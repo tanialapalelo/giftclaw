@@ -1,59 +1,35 @@
-import { PixelCard } from "@/components/ui/pixel-card";
+import { PrizeBox } from "@/components/claw-machine/prize-box";
 import type { GiftSuggestion } from "@/types";
-
-const CATEGORY_EMOJI: Record<string, string> = {
-  electronics: "💻",
-  books: "📚",
-  fashion: "👗",
-  food: "🍜",
-  experience: "🎭",
-  beauty: "✨",
-  sports: "⚽",
-  home: "🏠",
-  games: "🎮",
-  music: "🎵",
-  art: "🎨",
-  travel: "✈️",
-};
 
 export function GiftCard({
   gift,
-  index,
-  isDark = false,
+  tone,
+  children,
 }: {
   gift: GiftSuggestion;
-  index: number;
-  isDark?: boolean;
+  /** Wrapping paper, the same one this gift has inside the machine */
+  tone: number;
+  children?: React.ReactNode;
 }) {
-  const emoji = CATEGORY_EMOJI[gift.category.toLowerCase()] ?? "🎁";
-
   return (
-    <PixelCard className="animate-fade-in" dark={isDark}>
-      <div className="flex items-start gap-4">
-        {/* Number + Emoji */}
-        <div className="flex flex-col items-center gap-1">
-          <span className="text-2xl">{emoji}</span>
-          <span className={`font-pixel text-[8px] ${isDark ? "text-white/35" : "text-gray-400"}`}>
-            #{index + 1}
+    <li className="flex gap-4 p-4 sm:p-5">
+      <PrizeBox
+        tone={tone}
+        emoji={gift.emoji || "🎁"}
+        className="h-16 w-14 shrink-0"
+      />
+      <div className="min-w-0 flex-1">
+        <h2 className="text-lg font-semibold leading-snug">{gift.name}</h2>
+        <p className="mt-1 text-ink-2">{gift.reason}</p>
+        <p className="mt-2 text-sm text-ink-3">
+          <span className="font-medium text-ink tabular-nums">
+            {gift.priceRange}
           </span>
-        </div>
-
-        {/* Content */}
-        <div className="flex-1 space-y-1">
-          <h3 className={`font-pixel text-[11px] leading-relaxed ${isDark ? "text-white" : "text-gray-900"}`}>
-            {gift.name}
-          </h3>
-          <p className={`font-body text-sm ${isDark ? "text-white/60" : "text-gray-600"}`}>{gift.reason}</p>
-          <div className="flex items-center gap-3 pt-1">
-            <span className={`rounded-full px-3 py-1 font-body text-xs font-medium ${isDark ? "bg-white/10 text-white/70" : "bg-gray-100 text-gray-700"}`}>
-              {gift.priceRange}
-            </span>
-            <span className={`rounded-full px-3 py-1 font-body text-xs ${isDark ? "bg-white/10 text-white/50" : "bg-gray-100 text-gray-500"}`}>
-              {gift.category}
-            </span>
-          </div>
-        </div>
+          {" · "}
+          {gift.category}
+        </p>
+        {children}
       </div>
-    </PixelCard>
+    </li>
   );
 }

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { deleteFriend } from "@/lib/actions/friend";
 import { removeProfileFromLocalStorage } from "@/components/recent-profiles";
-import { PixelButton } from "@/components/ui/pixel-button";
+import { Button } from "@/components/ui/button";
 
 const ARM_MS = 4000;
 const GUARD_MS = 600;
@@ -65,25 +65,26 @@ export function DeleteProfileButton({
 
   return (
     <div className="space-y-2">
-      <PixelButton
+      <Button
         onClick={handleClick}
         onBlur={disarm}
         disabled={pending}
-        className={`w-full ${armed ? "bg-red-600 text-white" : "bg-transparent text-red-300"}`}
+        variant={armed ? "dangerSolid" : "danger"}
+        className="w-full"
       >
         {pending
-          ? "DELETING..."
+          ? "Deleting"
           : armed
-            ? `TAP AGAIN TO DELETE ${name.toUpperCase()}`
-            : "🗑️ DELETE PROFILE"}
-      </PixelButton>
+            ? `Tap again to delete ${name}`
+            : "Delete profile"}
+      </Button>
       {armed && (
-        <p role="status" className="font-body text-xs text-red-300">
+        <p role="status" className="text-sm text-danger">
           This permanently deletes the profile, its gift ideas and results.
         </p>
       )}
       {error && (
-        <p role="alert" className="font-body text-xs text-red-300">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}

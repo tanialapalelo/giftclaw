@@ -1,13 +1,11 @@
+import type { GiftClue } from "@/types";
+
 export function getVibeFromGift(gift: {
   name: string;
   reason: string;
   category: string;
   emoji?: string;
-}): {
-  emoji: string;
-  tagline: string;
-  moodTags: string[];
-} {
+}): GiftClue {
   // Map category → emoji
   const categoryEmoji: Record<string, string> = {
     "Books & Stationery": "📚",

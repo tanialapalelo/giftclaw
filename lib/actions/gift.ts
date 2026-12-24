@@ -9,7 +9,8 @@ import { logger } from "@/lib/logger";
 import type { FriendProfile } from "@/types";
 import { isValidUUID } from "@/lib/utils";
 import { MAX_ATTEMPTS, COPIES } from "@/lib/constants";
-import type { GiftSuggestion } from "@/types";
+import type { GiftSuggestion, ReceiverGift } from "@/types";
+import { giftSetVersion, toReceiverGifts } from "@/lib/receiver-view";
 import type { Prisma } from "@prisma/client";
 import { isLinkExpired } from "@/lib/link-expiry";
 import {
@@ -30,8 +31,11 @@ export async function getGiftSuggestions(friendId: string) {
 }
 
 // Receiver-facing variant: resolves the friend by shareToken on the server so
-// the play page never needs (or ships) the giver's private friend id
-export async function getGiftSuggestionsByShareToken(shareToken: string) {
+// the play page never needs (or ships) the giver's private friend id. Anyone
+// with the play link can call this directly, so it returns clues, not gifts.
+export async function getGiftSuggestionsByShareToken(
+  shareToken: string
+): Promise<{ gifts: ReceiverGift[]; version: string } | { error: string }> {
   if (!isValidUUID(shareToken)) return { error: "Invalid ID" };
 
   const friend = await prisma.friend.findUnique({
@@ -39,14 +43,33 @@ export async function getGiftSuggestionsByShareToken(shareToken: string) {
     select: { id: true },
   });
   if (!friend) return { error: "Friend not found" };
-  // The id stays on the server: loadGiftSuggestions returns only suggestions.
+  // The id stays on the server.
   // Do not taint it with taintUniqueValue. React keeps that registry per
   // process, keyed by value, so it would also block the giver's own pages
   // (which legitimately render this id) for as long as the object lives.
-  return loadGiftSuggestions(friend.id);
+  const [result, grabbed] = await Promise.all([
+    loadGiftSuggestions(friend.id),
+    prisma.gameResult.findMany({
+      where: { friendId: friend.id },
+      select: { giftSnapshot: true },
+    }),
+  ]);
+  if ("error" in result) return { error: result.error };
+
+  return {
+    gifts: toReceiverGifts(
+      result.suggestions,
+      grabbed.map(
+        (r) => (r.giftSnapshot as unknown as GiftSuggestion | null)?.name
+      )
+    ),
+    version: giftSetVersion(result.suggestions),
+  };
 }
 
-async function loadGiftSuggestions(friendId: string) {
+async function loadGiftSuggestions(
+  friendId: string
+): Promise<SuggestionsResult> {
   // Return cached result if one exists, avoids redundant Gemini calls
   const cached = await prisma.giftSuggestion.findFirst({
     where: { friendId },

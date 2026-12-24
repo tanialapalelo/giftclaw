@@ -36,7 +36,7 @@ describe("DeleteProfileButton", () => {
   it("does not delete on the first click, and names the profile", () => {
     const button = setup();
     fireEvent.click(button);
-    expect(button).toHaveTextContent("TAP AGAIN TO DELETE ANNA");
+    expect(button).toHaveTextContent("Tap again to delete Anna");
     expect(deleteFriend).not.toHaveBeenCalled();
   });
 
@@ -68,7 +68,7 @@ describe("DeleteProfileButton", () => {
     act(() => {
       vi.advanceTimersByTime(4100);
     });
-    expect(button).toHaveTextContent("DELETE PROFILE");
+    expect(button).toHaveTextContent("Delete profile");
     fireEvent.click(button);
     expect(deleteFriend).not.toHaveBeenCalled();
   });
@@ -77,7 +77,7 @@ describe("DeleteProfileButton", () => {
     const button = setup();
     fireEvent.click(button);
     fireEvent.blur(button);
-    expect(button).toHaveTextContent("DELETE PROFILE");
+    expect(button).toHaveTextContent("Delete profile");
   });
 
   it("keeps the profile and shows the message when the server refuses", async () => {

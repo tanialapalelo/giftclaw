@@ -1,11 +1,12 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { getFriend } from "@/lib/actions/friend";
 import { getGiftSuggestions } from "@/lib/actions/gift";
-import { THEMES } from "@/lib/themes";
-import { PixelLayout } from "@/components/pixel-layout";
-import { PixelButton } from "@/components/ui/pixel-button";
+import { toThemeKey } from "@/lib/themes";
 import { GiftCard } from "@/components/gift-card";
+import { SiteHeader, ThemedPage } from "@/components/themed-page";
+import { ButtonLink } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
 import { isValidUUID } from "@/lib/utils";
 import type { GiftSuggestion } from "@/types";
 
@@ -21,64 +22,42 @@ export default async function GiftsPage({
   const friend = await getFriend(id);
   if (!friend) notFound();
 
-  const themeKey = friend.theme as keyof typeof THEMES;
-  const theme = THEMES[themeKey] ?? THEMES.bold;
-
   const result = await getGiftSuggestions(id);
 
   return (
-    <PixelLayout theme={theme}>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="text-center">
-          <p
-            className={`font-pixel text-[8px] uppercase tracking-widest ${theme.text.secondary}`}
-          >
-            AI Gift Ideas for
+    <ThemedPage theme={toThemeKey(friend.theme)}>
+      <SiteHeader />
+      <h1 className="font-display text-4xl break-words">
+        In {friend.name}&apos;s machine
+      </h1>
+
+      {"error" in result ? (
+        <div className="mt-6">
+          <Notice title="No gift ideas yet">
+            {result.error}
+            {"remaining" in result && " Then reload this page."}
+          </Notice>
+        </div>
+      ) : (
+        <>
+          <p className="mt-2 text-lg text-ink-2">
+            {friend.name} only ever sees clues, so these are for you. Not quite
+            right? Edit the profile to get a new set.
           </p>
-          <h1 className={`mt-1 font-pixel text-base ${theme.text.primary}`}>
-            {friend.name}
-          </h1>
-          {"cached" in result && result.cached && (
-            <span className={`mt-2 inline-block rounded-full px-3 py-1 font-body text-xs ${theme.isDark ? "bg-white/10 text-white/60" : "bg-green-100 text-green-700"}`}>
-              ✦ Saved suggestions
-            </span>
-          )}
-        </div>
-
-        {/* Error state, rate limit */}
-        {"error" in result && (
-          <div className="rounded border border-red-200 bg-red-50 p-4 text-center space-y-2">
-            <p className="font-pixel text-[8px] text-red-600">
-              COULD NOT GENERATE GIFTS
-            </p>
-            <p className="font-body text-sm text-red-500">{result.error}</p>
-            {"remaining" in result && (
-              <p className="font-pixel text-[7px] text-red-400">
-                TOO MANY REQUESTS - PLEASE WAIT A MINUTE AND REFRESH
-              </p>
-            )}
-          </div>
-        )}
-
-        {/* Gift Cards */}
-        {"suggestions" in result && result.suggestions && (
-          <div className="space-y-4">
+          <ol className="mt-6 divide-y divide-line rounded-xl border border-line bg-surface">
             {(result.suggestions as GiftSuggestion[]).map((gift, i) => (
-              <GiftCard key={i} gift={gift} index={i} isDark={theme.isDark} />
+              <GiftCard key={i} gift={gift} tone={i} />
             ))}
-          </div>
-        )}
+          </ol>
+        </>
+      )}
 
-        {/* CTA */}
-        <div className="space-y-3 pt-2">
-          <Link href={`/friends/${id}`} className="block">
-            <PixelButton className="w-full bg-white text-gray-900">
-              ← BACK TO PROFILE
-            </PixelButton>
-          </Link>
-        </div>
+      <div className="mt-8">
+        <ButtonLink href={`/friends/${id}`} className="w-full">
+          <ArrowLeft aria-hidden size={18} />
+          Back to the profile
+        </ButtonLink>
       </div>
-    </PixelLayout>
+    </ThemedPage>
   );
 }

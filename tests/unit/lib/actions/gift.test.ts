@@ -11,6 +11,7 @@ vi.mock("@/lib/prisma", () => ({
     giftSuggestion: {
       findFirst: vi.fn(),
     },
+    gameResult: { findMany: vi.fn(async () => []) },
     $transaction: vi.fn(),
   },
 }));
@@ -315,7 +316,7 @@ describe("getGiftSuggestionsByShareToken", () => {
     expect(result).toEqual({ error: "Friend not found" });
   });
 
-  it("resolves the friend server-side and returns cached suggestions", async () => {
+  it("resolves the friend server-side and returns clues, never the gifts", async () => {
     vi.mocked(prisma.friend.findUnique).mockResolvedValue({
       id: FRIEND_ID,
     } as unknown as Awaited<ReturnType<typeof prisma.friend.findUnique>>);
@@ -325,6 +326,9 @@ describe("getGiftSuggestionsByShareToken", () => {
     } as unknown as Awaited<
       ReturnType<typeof prisma.giftSuggestion.findFirst>
     >);
+    vi.mocked(prisma.gameResult.findMany).mockResolvedValueOnce([
+      { giftSnapshot: SUGGESTIONS[2] },
+    ] as unknown as Awaited<ReturnType<typeof prisma.gameResult.findMany>>);
 
     const result = await getGiftSuggestionsByShareToken(SHARE_TOKEN);
 
@@ -335,7 +339,20 @@ describe("getGiftSuggestionsByShareToken", () => {
     expect(prisma.giftSuggestion.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({ where: { friendId: FRIEND_ID } })
     );
-    expect(result).toMatchObject({ suggestions: SUGGESTIONS, cached: true });
+    if ("error" in result) throw new Error(result.error);
+    expect(result.gifts).toHaveLength(SUGGESTIONS.length);
+    expect(result.gifts.findIndex((g) => g.grabbed)).toBe(2);
+    expect(result.gifts.filter((g) => g.grabbed)).toHaveLength(1);
+    // An allowlist: a field added to gifts later must not slip through
+    for (const gift of result.gifts) {
+      expect(Object.keys(gift).sort()).toEqual([
+        "emoji",
+        "grabbed",
+        "moodTags",
+        "tagline",
+      ]);
+    }
+    expect(JSON.stringify(result)).not.toMatch(/Gift \d|Reason \d|Rp/);
     // The friend id is only used to look up suggestions, never returned
     expect(JSON.stringify(result)).not.toContain(FRIEND_ID);
   });
