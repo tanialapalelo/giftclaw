@@ -22,7 +22,9 @@ test.describe("Create Friend Flow", () => {
     await expect(page).toHaveURL(/\/friends\/[0-9a-f-]{36}/, { timeout: 5000 });
 
     // friend page shows name
-    await expect(page.getByText("Sarah")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /Sarah/ }).first()
+    ).toBeVisible();
   });
 
   test("shows error when name is empty", async ({ page }) => {

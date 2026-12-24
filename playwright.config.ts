@@ -36,10 +36,13 @@ export default defineConfig({
     },
   ],
 
-  // auto start nexjs dev server before test, so no manual run from terminal needed,
-  // timeout 2 mins for server to be ready, and reuse existing server in local for faster feedback loop
+  // Locally: the dev server, started for you or reused if it is already running.
+  // CI: the standalone production build, the same thing the image runs, so run
+  // `pnpm build` first.
   webServer: {
-    command: "pnpm dev",
+    command: process.env.CI
+      ? "cp -R public .next/standalone/ && cp -R .next/static .next/standalone/.next/ && node .next/standalone/server.js"
+      : "pnpm dev",
     url: "http://localhost:3000",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

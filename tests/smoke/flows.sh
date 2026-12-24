@@ -60,13 +60,19 @@ elif grep -q "$friend_id" <<<"$html"; then
 else
   pass "receiver page does not contain the giver's private friend id"
 fi
+# The fake Gemini names every gift "Smoke gift N"
+if [ -n "$html" ] && ! grep -q "Smoke gift" <<<"$html"; then
+  pass "receiver page does not contain the gift names"
+else
+  fail "receiver page contains the gift names"
+fi
 
 # The giver's id must not work as a play link: it shows the same not-found page
 # as any unknown link and reveals nothing about the profile. (The status is 200
 # for unknown play links because loading.tsx streams the page shell before the
 # not-found check runs, so the body is what is checked, not the status.)
 id_page="$(curl -sS --max-time 30 "$BASE/play/$friend_id" 2>/dev/null || true)"
-if grep -q "NOT FOUND" <<<"$id_page" && ! grep -q "Flow Check" <<<"$id_page"; then
+if grep -qi "page not found" <<<"$id_page" && ! grep -q "Flow Check" <<<"$id_page"; then
   pass "the giver's id is not accepted as a play link and reveals nothing"
 else
   fail "the giver's id opened something other than the not-found page"

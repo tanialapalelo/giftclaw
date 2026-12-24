@@ -89,6 +89,63 @@ jobs:
           GEMINI_API_KEY: placeholder
           NEXT_PUBLIC_APP_URL: https://giftclaw.example.com
 
+  e2e:
+    name: Browser tests
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: giftclaw_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/giftclaw_test
+      GEMINI_API_KEY: placeholder
+      # Production refuses to start without these. No Redis runs here, so this
+      # also covers the fallback rate limiter.
+      REDIS_URL: redis://localhost:6399
+      CRON_SECRET: ci-only-placeholder-ci-only-placeholder
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install the browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Create the tables
+        run: pnpm exec prisma migrate deploy
+
+      - name: Production build
+        run: pnpm build
+
+      - name: Browser tests
+        run: pnpm test:e2e
+
   docker:
     name: Production images
     runs-on: ubuntu-latest
