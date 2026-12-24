@@ -1,8 +1,8 @@
-# 🕹️ GiftClaw
+# GiftClaw
 
-> AI-powered gift finder wrapped in a retro arcade claw machine game.
+> Eight gift ideas in a claw machine. They grab three, you find out what to buy.
 
-Tell us about your friend → AI suggests 8 personalized gifts → Share the claw machine link → Your friend plays to reveal their gift vibes!
+Describe a friend, get eight gift ideas, and send them a claw machine to play. They only see clues; you see the real gift behind each grab.
 
 ![GiftClaw Banner](public/og-image.png)
 
@@ -13,12 +13,12 @@ Tell us about your friend → AI suggests 8 personalized gifts → Share the cla
 ## ✨ Features
 
 - **AI Gift Suggestions**: Gemini 2.5 Flash generates 8 personalized gifts with unique per-gift emoji, based on interests, hobbies, budget, and dislikes
-- **Claw Machine Game**: Interactive arcade-style claw machine; move with ◀ ▶ buttons or arrow keys, press GRAB or Space to drop the claw
-- **Vibe Reveal System**: Each grab reveals a mood-based clue (not the gift name); receiver picks up to 20 vibes across sessions
+- **Claw Machine Game**: Interactive arcade-style claw machine; move with the buttons (hold to keep moving) or arrow keys, press Grab or Space. The claw carries the actual box to the chute
+- **Clues**: Each grab reveals a mood-based clue (not the gift name); receiver gets 3 grabs in total, across sessions
 - **Grab History**: All grabs are persisted per session; gift giver sees exactly what was grabbed and what to buy
 - **Edit Profile**: Gift giver can update the friend profile and set a link expiry date; editing clears cached AI results to regenerate fresh suggestions
-- **Privacy by Design**: Budget and notes are never exposed to the receiver, and the play page receives only the friend's name, interests, and hobbies (never the private id). Gift details are still sent to the receiver's browser for the claw game. Two separate UUIDs: private `/friends/[id]` and shareable `/play/[shareToken]`
-- **4 Themes**: Soft & Elegant 🌸, Bold & Cool ⚡, Cute & Playful 🧸, Classic Arcade 🎪
+- **Privacy by Design**: Budget and notes are never exposed to the receiver, and the play page receives only the friend's name, interests, and hobbies (never the private id). Of each gift the receiver's browser gets only an emoji and a clue, never the name, reason or price. Two separate UUIDs: private `/friends/[id]` and shareable `/play/[shareToken]`
+- **4 Cabinets**: Classic arcade, Soft and elegant, Cute and playful, Bold and cool. Colors live in `app/globals.css` under `[data-cabinet]`
 - **Smart Caching**: AI results cached in DB; no redundant API calls for the same profile
 - **Rate Limiting**: Per-action Redis sliding-window limits per visitor on gift generation, profile create/update, and game grabs/history, plus a global hourly ceiling on AI calls; see `lib/rate-limit.ts`
 - **Observability**: Structured JSON logs with ids, emails, and addresses removed; Sentry error tracking and Vercel Analytics are optional and off unless configured
@@ -155,12 +155,12 @@ giftclaw/
 │   ├── play-client.tsx             # Play page client wrapper
 │   ├── friend-form.tsx             # Create/edit friend profile form
 │   ├── copy-link-button.tsx        # Copy /play/[shareToken] to clipboard
-│   ├── mascot-bot.tsx              # Animated mascot
+│   ├── hero-machine.tsx            # Playable demo on the start page
 │   ├── personality-card.tsx        # Friend personality summary card
 │   ├── recent-profiles.tsx         # localStorage recent profiles
 │   └── ui/                         # Shared UI primitives (PixelButton, PixelCard)
 ├── hooks/
-│   └── use-claw-game.ts            # Game state machine (useReducer + timers)
+│   └── use-claw-machine.ts         # Claw state machine, tested in tests/unit/hooks
 ├── lib/
 │   ├── actions/
 │   │   ├── friend.ts               # Friend CRUD server actions
@@ -247,7 +247,7 @@ giftclaw/
 - **Request hardening**: Server Action bodies are capped at 64 KB (nginx at 256 KB) and `validUntil` must be a valid `YYYY-MM-DD` date.
 - **Security headers**: Every response carries `nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, and a restrictive `Permissions-Policy`; `X-Powered-By` is off, and nginx adds HSTS. A Content-Security-Policy is enforced in production builds (set `CSP_REPORT_ONLY=1` at build time to ship it report-only), and `/friends/*` pages are `noindex, nofollow`. Policy lives in `lib/security-headers.ts`.
 - **Private logs**: Logs and error reports remove profile ids, emails, IP addresses, and database error text, and never include request bodies. The nginx access log hides ids and the end of each address.
-- **Known gaps**: What is not covered, and the open product decisions (receiver data scope, AI privacy, retention), are listed in [docs/runbooks/security.md](docs/runbooks/security.md) and [docs/runbooks/open-decisions.md](docs/runbooks/open-decisions.md).
+- **Known gaps**: What is not covered, and the product decisions (receiver data scope, AI privacy, retention), are listed in [docs/runbooks/security.md](docs/runbooks/security.md) and [docs/runbooks/open-decisions.md](docs/runbooks/open-decisions.md).
 - **Input sanitization**: Zod schema trims whitespace and strips HTML tags on all string inputs server-side.
 - **Honeypot field**: Hidden `_honeypot` field in the create form; non-empty value rejects the submission silently.
 - **UUID guard**: All `[id]` and `[shareToken]` routes validate format before hitting the DB.

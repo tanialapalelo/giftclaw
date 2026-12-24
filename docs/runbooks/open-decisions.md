@@ -1,26 +1,25 @@
-# Open decisions
+# Product decisions
 
-Three product and privacy decisions are still open: **D2** (what the receiver's
+Three product and privacy decisions: **D2** (what the receiver's
 browser may see), **D5** (what personal data goes to outside services) and
-**D7** (how long data is kept). The production work did only the parts that do
-not change what the product does. Nothing below changes behavior until someone
-decides.
+**D7** (how long data is kept). All three now have a decision;
+work that remains is listed under each. Record a new answer here before changing
+the behavior.
 
 Each section says what is true today, what is already in place, what is not
 done, and the options with the recommendation from the production audit.
 
 ## D2: how much gift information may reach the receiver's browser
 
-**Today.** The receiver's page carries every gift's name, reason and price range
-(checked in the rehearsal: all eight names are in the play page's HTML) so the
-claw game can reveal a gift when it is grabbed. A receiver who views the page
-source can read the gifts before playing. The README states this plainly.
+**Decision (option a).** Names, reasons and prices are stripped; the emoji pile
+stays.
 
-**Already in place.** The receiver never receives the giver's private profile id,
-budget or notes, and there is a test that the play page does not contain the
-private id.
-
-**Not done.** Anything that changes what the receiver is sent.
+**Today.** For each box the receiver's browser gets an emoji, a clue and whether
+it is already taken. That covers both the page and the server actions it calls,
+since those can be called directly. `lib/receiver-view.ts` and
+`getPicksForReceiver` are the only ways out. The real gifts are only returned for
+the giver's private profile id. An emoji can still hint at a gift, and the clues
+are readable in the page source before playing.
 
 | Option                                                   | What it means                                                                   |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------- |
