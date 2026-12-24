@@ -72,7 +72,7 @@ export function useThemeMusic(themeKey: ThemeKey) {
         masterGainRef.current.gain.setTargetAtTime(
           nowMuted ? 0 : 1,
           ctxRef.current.currentTime,
-          0.05,
+          0.05
         );
       }
       return nowMuted;
