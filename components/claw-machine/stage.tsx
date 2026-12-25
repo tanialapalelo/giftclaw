@@ -32,9 +32,9 @@ export function Stage({
     phase === "grabbing" || phase === "lifting" || phase === "carrying";
 
   return (
-    <div className="claw-stage relative isolate w-full overflow-hidden">
+    <div className="claw-stage scene relative isolate w-full overflow-hidden">
       <div
-        className="absolute inset-x-0 bottom-0 bg-floor"
+        className="absolute inset-x-0 bottom-0 border-t-[1cqw] border-white/35 bg-floor"
         style={{ top: `${FLOOR_Y - 3}%` }}
       />
 
@@ -85,7 +85,7 @@ export function Stage({
         style={{ left: `${CHUTE_W}cqw`, top: 0 }}
       />
       <div
-        className="absolute inset-y-0 left-0 bg-black/35"
+        className="absolute inset-y-0 left-0 bg-black/45"
         style={{ width: `${CHUTE_W}cqw` }}
       />
       <div

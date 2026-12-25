@@ -34,7 +34,7 @@ export function ThemePicker({
               aria-hidden
               className="shrink-0 overflow-hidden rounded border-2 border-trim"
             >
-              <span className="flex h-12 w-12 items-end justify-center bg-(image:--interior) pb-0.5">
+              <span className="flex h-12 w-12 items-end justify-center scene pb-0.5">
                 <PrizeBox tone={i * 2} className="w-7" />
               </span>
             </span>

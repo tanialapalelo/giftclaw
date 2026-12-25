@@ -14,7 +14,7 @@ export function ThemedPage({
   return (
     <div
       data-cabinet={theme}
-      className="page-pattern min-h-dvh bg-page text-ink"
+      className="page-pattern flow-root min-h-dvh bg-page text-ink"
     >
       <div className={`mx-auto px-4 pb-16 ${wide ? "max-w-6xl" : "max-w-xl"}`}>
         {children}

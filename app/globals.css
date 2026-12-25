@@ -1,18 +1,6 @@
 @import "tailwindcss";
 
 :root {
-  --pixel-grid:
-    linear-gradient(rgb(255 255 255 / 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(255 255 255 / 0.04) 1px, transparent 1px);
-  --pixel-stars:
-    radial-gradient(1px 1px at 10% 15%, rgb(255 255 255 / 0.95), transparent),
-    radial-gradient(1px 1px at 25% 40%, rgb(255 255 255 / 0.75), transparent),
-    radial-gradient(2px 2px at 50% 20%, white, transparent),
-    radial-gradient(1px 1px at 75% 60%, rgb(255 255 255 / 0.85), transparent),
-    radial-gradient(2px 2px at 90% 35%, white, transparent),
-    radial-gradient(1px 1px at 35% 75%, rgb(255 255 255 / 0.7), transparent),
-    radial-gradient(1px 1px at 60% 85%, white, transparent),
-    radial-gradient(2px 2px at 80% 90%, rgb(255 255 255 / 0.75), transparent);
   --ribbon-0: var(--color-red-400);
   --ribbon-1: var(--color-yellow-400);
   --ribbon-2: var(--color-blue-400);
@@ -31,39 +19,37 @@
    them here and not in a component. */
 :root,
 [data-cabinet="classic"] {
-  --page: var(--color-gray-950);
-  --pattern: var(--pixel-grid);
-  --pattern-size: 24px 24px;
-  --surface: var(--color-gray-900);
-  --field: var(--color-gray-800);
-  --title: var(--color-yellow-400);
-  --ink: var(--color-gray-100);
-  --ink-2: var(--color-gray-300);
-  --ink-3: var(--color-gray-400);
-  --line: var(--color-gray-700);
-  --cab: var(--color-gray-800);
-  --trim: var(--color-yellow-400);
-  --interior: linear-gradient(
-    var(--color-sky-300),
-    var(--color-sky-200),
-    var(--color-sky-100)
-  );
-  --floor: var(--color-yellow-400);
-  --rail: var(--color-gray-500);
-  --rod: var(--color-gray-500);
-  --finger: var(--color-gray-600);
-  --panel: var(--color-yellow-500);
-  --move: var(--color-red-600);
+  --page: #0a1228;
+  --page-top: #1a2a5e;
+  --surface: #121d3d;
+  --field: #1c2a54;
+  --line: #33457f;
+  --title: #ffcc33;
+  --ink: #f1f4ff;
+  --ink-2: #c9d3ee;
+  --ink-3: #9fadd6;
+  --cab: #1d2b5c;
+  --marquee: #c9222c;
+  --marquee-ink: #fff3c4;
+  --trim: #ffcc33;
+  --floor: #f2b32c;
+  --rail: #7a86a8;
+  --rod: #56628a;
+  --finger: #36406a;
+  --panel: #ffc928;
+  --move: #d3262f;
   --move-ink: #fff;
-  --grab: var(--color-green-500);
-  --grab-ink: var(--color-green-950);
-  --accent: var(--color-yellow-400);
-  --accent-ink: var(--color-gray-950);
-  --reveal: var(--color-yellow-500);
-  --reveal-ink: var(--color-gray-950);
-  --reveal-button: var(--color-gray-900);
-  --reveal-button-ink: var(--color-yellow-400);
-  --danger: var(--color-red-300);
+  --grab: #2fc26b;
+  --grab-ink: #04260f;
+  --accent: #ffcc33;
+  --accent-ink: #141a33;
+  --reveal: #ffcc33;
+  --reveal-ink: #141a33;
+  --reveal-button: #1a2a5e;
+  --reveal-button-ink: #ffcc33;
+  --danger: #ffa9a3;
+  --scene: url("/scenes/classic.png");
+  --tile: url("/scenes/classic-tile.png");
   --box-0: var(--color-red-100);
   --edge-0: var(--color-red-400);
   --box-1: var(--color-yellow-100);
@@ -82,43 +68,37 @@
   --edge-7: var(--color-teal-400);
 }
 [data-cabinet="soft"] {
-  --page: var(--color-rose-950);
-  --pattern: var(--pixel-grid);
-  --pattern-size: 24px 24px;
-  --surface: color-mix(
-    in oklab,
-    var(--color-rose-900) 55%,
-    var(--color-rose-950)
-  );
-  --field: var(--color-rose-900);
-  --title: var(--color-rose-50);
-  --ink: var(--color-rose-50);
-  --ink-2: var(--color-rose-200);
-  --ink-3: var(--color-rose-300);
-  --line: var(--color-rose-800);
-  --cab: var(--color-stone-800);
-  --trim: var(--color-amber-300);
-  --interior: linear-gradient(
-    var(--color-rose-900),
-    var(--color-rose-800),
-    var(--color-pink-950)
-  );
-  --floor: var(--color-rose-700);
-  --rail: var(--color-stone-500);
-  --rod: var(--color-amber-300);
-  --finger: var(--color-pink-400);
-  --panel: var(--color-rose-900);
-  --move: var(--color-rose-800);
-  --move-ink: var(--color-amber-200);
-  --grab: var(--color-rose-600);
-  --grab-ink: #fff;
-  --accent: var(--color-amber-300);
-  --accent-ink: var(--color-rose-950);
-  --reveal: var(--color-rose-700);
+  --page: #260d1c;
+  --page-top: #5a2140;
+  --surface: #3a152a;
+  --field: #4e1f39;
+  --line: #7d3d5b;
+  --title: #ffe3d0;
+  --ink: #fff3ec;
+  --ink-2: #f2cbc8;
+  --ink-3: #dda9ae;
+  --cab: #5c2540;
+  --marquee: #8c3557;
+  --marquee-ink: #ffe9cf;
+  --trim: #f2c98a;
+  --floor: #c46f7f;
+  --rail: #b98a5e;
+  --rod: #f2c98a;
+  --finger: #ffe6bd;
+  --panel: #6b2c4a;
+  --move: #97405f;
+  --move-ink: #ffe9cf;
+  --grab: #f594a3;
+  --grab-ink: #3a0f22;
+  --accent: #f2c98a;
+  --accent-ink: #3a152a;
+  --reveal: #8c3557;
   --reveal-ink: #fff;
-  --reveal-button: var(--color-amber-300);
-  --reveal-button-ink: var(--color-rose-950);
-  --danger: var(--color-red-200);
+  --reveal-button: #f2c98a;
+  --reveal-button-ink: #3a152a;
+  --danger: #ffc0b8;
+  --scene: url("/scenes/soft.png");
+  --tile: url("/scenes/soft-tile.png");
   --box-0: var(--color-rose-300);
   --edge-0: var(--color-rose-600);
   --box-1: var(--color-amber-300);
@@ -137,43 +117,37 @@
   --edge-7: var(--color-fuchsia-600);
 }
 [data-cabinet="cute"] {
-  --page: var(--color-violet-950);
-  --pattern: var(--pixel-stars);
-  --pattern-size: 300px 200px;
-  --surface: color-mix(
-    in oklab,
-    var(--color-violet-900) 60%,
-    var(--color-violet-950)
-  );
-  --field: var(--color-violet-900);
-  --title: var(--color-fuchsia-100);
-  --ink: var(--color-fuchsia-50);
-  --ink-2: var(--color-fuchsia-200);
-  --ink-3: var(--color-fuchsia-300);
-  --line: var(--color-violet-700);
-  --cab: var(--color-fuchsia-800);
-  --trim: var(--color-yellow-300);
-  --interior: linear-gradient(
-    var(--color-violet-900),
-    var(--color-fuchsia-900),
-    var(--color-purple-950)
-  );
-  --floor: var(--color-yellow-400);
-  --rail: var(--color-fuchsia-600);
-  --rod: var(--color-fuchsia-300);
-  --finger: var(--color-purple-400);
-  --panel: var(--color-fuchsia-600);
-  --move: var(--color-fuchsia-800);
-  --move-ink: var(--color-yellow-200);
-  --grab: var(--color-yellow-400);
-  --grab-ink: var(--color-fuchsia-950);
-  --accent: var(--color-yellow-300);
-  --accent-ink: var(--color-fuchsia-950);
-  --reveal: var(--color-fuchsia-700);
+  --page: #24114d;
+  --page-top: #5527a0;
+  --surface: #331a68;
+  --field: #432482;
+  --line: #6d46b8;
+  --title: #ffe66b;
+  --ink: #fdf3ff;
+  --ink-2: #e8d3fc;
+  --ink-3: #cdb0f0;
+  --cab: #7a35b8;
+  --marquee: #ff86bf;
+  --marquee-ink: #4a0f55;
+  --trim: #ffe066;
+  --floor: #ffd45e;
+  --rail: #d48be0;
+  --rod: #fff0b8;
+  --finger: #fffaf0;
+  --panel: #a83db0;
+  --move: #6a2aa5;
+  --move-ink: #ffef9f;
+  --grab: #ffe066;
+  --grab-ink: #47125a;
+  --accent: #ffe066;
+  --accent-ink: #3b1163;
+  --reveal: #a0309c;
   --reveal-ink: #fff;
-  --reveal-button: var(--color-yellow-300);
-  --reveal-button-ink: var(--color-fuchsia-950);
-  --danger: var(--color-red-200);
+  --reveal-button: #ffe066;
+  --reveal-button-ink: #3b1163;
+  --danger: #ffc4cf;
+  --scene: url("/scenes/cute.png");
+  --tile: url("/scenes/cute-tile.png");
   --box-0: var(--color-fuchsia-400);
   --edge-0: var(--color-fuchsia-700);
   --box-1: var(--color-cyan-300);
@@ -192,39 +166,37 @@
   --edge-7: var(--color-red-700);
 }
 [data-cabinet="bold"] {
-  --page: var(--color-slate-950);
-  --pattern: var(--pixel-stars);
-  --pattern-size: 300px 200px;
-  --surface: var(--color-slate-900);
-  --field: var(--color-slate-800);
-  --title: #fff;
-  --ink: var(--color-slate-100);
-  --ink-2: var(--color-slate-300);
-  --ink-3: var(--color-slate-400);
-  --line: var(--color-slate-700);
-  --cab: var(--color-slate-700);
-  --trim: var(--color-cyan-500);
-  --interior: linear-gradient(
-    var(--color-slate-900),
-    var(--color-slate-800),
-    var(--color-blue-950)
-  );
-  --floor: var(--color-slate-700);
-  --rail: var(--color-slate-500);
-  --rod: var(--color-slate-300);
-  --finger: var(--color-cyan-400);
-  --panel: var(--color-cyan-700);
-  --move: var(--color-slate-700);
+  --page: #080b20;
+  --page-top: #241a5e;
+  --surface: #12163a;
+  --field: #1c2250;
+  --line: #384085;
+  --title: #7ef0ff;
+  --ink: #eef1ff;
+  --ink-2: #c4cbf3;
+  --ink-3: #9ea8db;
+  --cab: #1e2257;
+  --marquee: #33207c;
+  --marquee-ink: #7ef0ff;
+  --trim: #37d5f0;
+  --floor: #34307f;
+  --rail: #5c66a8;
+  --rod: #aab4e8;
+  --finger: #5cecff;
+  --panel: #2a2f78;
+  --move: #4446a8;
   --move-ink: #fff;
-  --grab: var(--color-cyan-400);
-  --grab-ink: var(--color-slate-950);
-  --accent: var(--color-cyan-400);
-  --accent-ink: var(--color-slate-950);
-  --reveal: var(--color-cyan-700);
+  --grab: #ff6aa6;
+  --grab-ink: #2c0520;
+  --accent: #37d5f0;
+  --accent-ink: #07122b;
+  --reveal: #4a2a96;
   --reveal-ink: #fff;
-  --reveal-button: #fff;
-  --reveal-button-ink: var(--color-cyan-800);
-  --danger: var(--color-red-300);
+  --reveal-button: #37d5f0;
+  --reveal-button-ink: #07122b;
+  --danger: #ffa9b8;
+  --scene: url("/scenes/bold.png");
+  --tile: url("/scenes/bold-tile.png");
   --box-0: var(--color-red-100);
   --edge-0: var(--color-red-400);
   --box-1: var(--color-yellow-100);
@@ -256,6 +228,8 @@
   --color-ink-3: var(--ink-3);
   --color-line: var(--line);
   --color-cab: var(--cab);
+  --color-marquee: var(--marquee);
+  --color-marquee-ink: var(--marquee-ink);
   --color-trim: var(--trim);
   --color-floor: var(--floor);
   --color-rail: var(--rail);
@@ -368,15 +342,24 @@
 }
 
 .page-pattern {
-  background-image: var(--pattern);
-  background-size: var(--pattern-size);
+  image-rendering: pixelated;
+  background-image:
+    var(--tile), linear-gradient(var(--page-top), var(--page) 40rem);
+  background-size:
+    288px 288px,
+    100% 100%;
+}
+
+/* Pixel scenes, drawn by scripts/draw-scenes.py */
+.scene {
+  image-rendering: pixelated;
+  background: var(--scene) center / cover;
 }
 
 /* The machine's inside. Children are placed in cqw, see lib/claw-geometry.ts */
 .claw-stage {
   container-type: inline-size;
   aspect-ratio: 1;
-  background-image: var(--interior);
 }
 /* Tube screen: scanlines and darker corners */
 .claw-stage::after {
@@ -386,8 +369,8 @@
   z-index: 70;
   pointer-events: none;
   background:
-    repeating-linear-gradient(transparent 0 2px, rgb(0 0 0 / 0.07) 2px 4px),
-    radial-gradient(ellipse at center, transparent 60%, rgb(0 0 0 / 0.35));
+    repeating-linear-gradient(transparent 0 2px, rgb(0 0 0 / 0.05) 2px 4px),
+    radial-gradient(ellipse at center, transparent 65%, rgb(0 0 0 / 0.28));
 }
 
 /* Steps still happen in order, they just stop sliding around */

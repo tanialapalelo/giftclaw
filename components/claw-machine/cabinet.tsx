@@ -100,7 +100,7 @@ function Bulbs({ running }: { running: boolean }) {
       {[0, 1].map((i) => (
         <span
           key={i}
-          className={`h-2 w-2 rounded-full bg-trim ${running ? "animate-bulb" : ""}`}
+          className={`h-2 w-2 rounded-full bg-trim ring-2 ring-black/25 ${running ? "animate-bulb" : ""}`}
           style={{ animationDelay: `${i * 0.25}s` }}
         />
       ))}
@@ -135,26 +135,29 @@ export function Cabinet({
       </div>
 
       <div
-        className={`overflow-hidden rounded-lg border-4 border-trim bg-cab shadow-[0_0_28px_-4px_var(--trim)] ${
+        className={`rounded-xl border-4 border-trim bg-cab p-2 shadow-[inset_0_0_0_3px_rgb(0_0_0/0.35),0_0_32px_-8px_var(--trim)] ${
           phase === "grabbing" ? "animate-thud" : ""
         }`}
       >
         <div
           aria-hidden
-          className="flex h-11 items-center justify-between px-4 font-display text-xs tracking-widest text-white"
+          className="mb-2 flex h-12 items-center justify-between rounded-sm border-b-4 border-black/30 bg-marquee px-3 font-display text-sm tracking-widest text-marquee-ink [text-shadow:2px_2px_0_rgb(0_0_0/0.25)]"
         >
           <Bulbs running={!idle} />
           GIFT CLAW
           <Bulbs running={!idle} />
         </div>
         <Stage machine={machine} prizes={prizes} />
-        <div aria-hidden className="flex h-6 items-center justify-center gap-3">
-          <span className="h-1.5 w-10 rounded-full bg-black/40" />
-          <span className="h-1.5 w-10 rounded-full bg-black/40" />
+        <div
+          aria-hidden
+          className="mt-2 flex h-5 items-center justify-between px-2"
+        >
+          <span className="h-1.5 w-12 rounded-full bg-black/40" />
+          <span className="h-1.5 w-12 rounded-full bg-black/40" />
         </div>
       </div>
 
-      <div className="mx-auto mt-4 flex w-fit items-center gap-2 sm:gap-3 rounded-2xl border-2 border-black/30 bg-panel px-3 py-3 sm:px-5 sm:py-4 shadow-[0_4px_0_rgb(0_0_0/0.4)]">
+      <div className="mx-auto mt-4 flex w-fit items-center gap-2 sm:gap-3 rounded-2xl border-2 border-black/30 bg-panel px-3 py-3 sm:px-5 sm:py-4 shadow-[inset_0_2px_0_rgb(255_255_255/0.3),0_5px_0_rgb(0_0_0/0.4)]">
         <MoveButton
           label="Move claw left"
           disabled={!idle}

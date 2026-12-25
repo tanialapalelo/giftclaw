@@ -18,7 +18,7 @@ Describe a friend, get eight gift ideas, and send them a claw machine to play. T
 - **Grab History**: All grabs are persisted per session; gift giver sees exactly what was grabbed and what to buy
 - **Edit Profile**: Gift giver can update the friend profile and set a link expiry date; editing clears cached AI results to regenerate fresh suggestions
 - **Privacy by Design**: Budget and notes are never exposed to the receiver, and the play page receives only the friend's name, interests, and hobbies (never the private id). Of each gift the receiver's browser gets only an emoji and a clue, never the name, reason or price. Two separate UUIDs: private `/friends/[id]` and shareable `/play/[shareToken]`
-- **4 Themes**: Bold & Cool, Soft & Elegant, Cute & Playful, Classic Arcade. Colors live in `app/globals.css` under `[data-cabinet]`
+- **4 Themes**: Bold & Cool, Soft & Elegant, Cute & Playful, Classic Arcade. Colors live in `app/globals.css` under `[data-cabinet]`; each has its own pixel art scene, drawn by `scripts/draw-scenes.py`
 - **Smart Caching**: AI results cached in DB; no redundant API calls for the same profile
 - **Rate Limiting**: Per-action Redis sliding-window limits per visitor on gift generation, profile create/update, and game grabs/history, plus a global hourly ceiling on AI calls; see `lib/rate-limit.ts`
 - **Observability**: Structured JSON logs with ids, emails, and addresses removed; Sentry error tracking and Vercel Analytics are optional and off unless configured

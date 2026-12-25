@@ -50,7 +50,7 @@ export default async function HomePage() {
 
       <section className="grid items-center gap-x-12 gap-y-14 pt-12 lg:grid-cols-2">
         <div className="text-center lg:text-left">
-          <h1 className="font-display text-[2rem] leading-tight text-white sm:text-5xl sm:leading-tight">
+          <h1 className="font-display text-[2rem] leading-tight text-white sm:text-5xl sm:leading-tight [text-shadow:4px_4px_0_rgb(0_0_0/0.45)]">
             GIFT <span className="text-title">CLAW</span>
           </h1>
           <p className="mt-3 font-display text-xs leading-relaxed text-ink-2">
@@ -109,9 +109,9 @@ export default async function HomePage() {
             <li
               key={theme}
               data-cabinet={theme}
-              className="overflow-hidden rounded-lg border-4 border-trim bg-cab text-white"
+              className="overflow-hidden rounded-lg border-4 border-trim bg-marquee text-marquee-ink"
             >
-              <div className="relative flex h-32 items-end justify-center gap-1.5 bg-(image:--interior) pb-2">
+              <div className="relative flex aspect-square items-end justify-center gap-1.5 scene pb-2">
                 <div className="absolute inset-x-0 bottom-0 h-4 bg-floor" />
                 {[0, 1, 2].map((n) => (
                   <PrizeBox
