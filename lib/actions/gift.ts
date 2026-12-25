@@ -9,7 +9,8 @@ import { logger } from "@/lib/logger";
 import type { FriendProfile } from "@/types";
 import { isValidUUID } from "@/lib/utils";
 import { MAX_ATTEMPTS, COPIES } from "@/lib/constants";
-import type { GiftSuggestion } from "@/types";
+import type { GiftSuggestion, ReceiverGift } from "@/types";
+import { giftSetVersion, toReceiverGifts } from "@/lib/receiver-view";
 import type { Prisma } from "@prisma/client";
 import { isLinkExpired } from "@/lib/link-expiry";
 import {
@@ -30,8 +31,11 @@ export async function getGiftSuggestions(friendId: string) {
 }
 
 // Receiver-facing variant: resolves the friend by shareToken on the server so
-// the play page never needs (or ships) the giver's private friend id
-export async function getGiftSuggestionsByShareToken(shareToken: string) {
+// the play page never needs (or ships) the giver's private friend id. Anyone
+// with the play link can call this directly, so it returns clues, not gifts.
+export async function getGiftSuggestionsByShareToken(
+  shareToken: string
+): Promise<{ gifts: ReceiverGift[]; version: string } | { error: string }> {
   if (!isValidUUID(shareToken)) return { error: "Invalid ID" };
 
   const friend = await prisma.friend.findUnique({
@@ -39,14 +43,33 @@ export async function getGiftSuggestionsByShareToken(shareToken: string) {
     select: { id: true },
   });
   if (!friend) return { error: "Friend not found" };
-  // The id stays on the server: loadGiftSuggestions returns only suggestions.
+  // The id stays on the server.
   // Do not taint it with taintUniqueValue. React keeps that registry per
   // process, keyed by value, so it would also block the giver's own pages
   // (which legitimately render this id) for as long as the object lives.
-  return loadGiftSuggestions(friend.id);
+  const [result, grabbed] = await Promise.all([
+    loadGiftSuggestions(friend.id),
+    prisma.gameResult.findMany({
+      where: { friendId: friend.id },
+      select: { giftSnapshot: true },
+    }),
+  ]);
+  if ("error" in result) return { error: result.error };
+
+  return {
+    gifts: toReceiverGifts(
+      result.suggestions,
+      grabbed.map(
+        (r) => (r.giftSnapshot as unknown as GiftSuggestion | null)?.name
+      )
+    ),
+    version: giftSetVersion(result.suggestions),
+  };
 }
 
-async function loadGiftSuggestions(friendId: string) {
+async function loadGiftSuggestions(
+  friendId: string
+): Promise<SuggestionsResult> {
   // Return cached result if one exists, avoids redundant Gemini calls
   const cached = await prisma.giftSuggestion.findFirst({
     where: { friendId },
@@ -136,21 +159,22 @@ async function generateAndCache(friendId: string): Promise<SuggestionsResult> {
 
     // Persist result so subsequent loads hit the cache instead of Gemini
     // Upsert on the unique friendId so concurrent first loads leave one row
+    const stored = result.suggestions as unknown as Prisma.InputJsonArray;
     await prisma.giftSuggestion.upsert({
       where: { friendId },
       create: {
         friendId,
-        suggestions: result.suggestions,
+        suggestions: stored,
         modelVersion: model,
       },
       update: {
-        suggestions: result.suggestions,
+        suggestions: stored,
         modelVersion: model,
       },
     });
 
     return {
-      suggestions: result.suggestions as GiftSuggestion[],
+      suggestions: result.suggestions,
       modelVersion: model,
       cached: false,
     };
@@ -171,7 +195,7 @@ export async function saveGameResult(input: SaveGameResultInput) {
   // only a hint for our own call site; the schema is the real gate.
   const parsed = saveGameResultSchema.safeParse(input);
   if (!parsed.success) return { error: "Invalid input" };
-  const { shareToken, sessionId, targetIndex } = parsed.data;
+  const { shareToken, sessionId, targetIndex, giftsVersion } = parsed.data;
 
   const rateLimit = await checkRateLimit("saveGameResult");
   if (!rateLimit.success) {
@@ -202,6 +226,13 @@ export async function saveGameResult(input: SaveGameResultInput) {
       });
       const suggestions = latest?.suggestions;
       if (!Array.isArray(suggestions)) return { error: "No gifts to grab" };
+
+      // The giver can still edit the profile before the first grab. The index
+      // would then point at another gift than the clue the receiver saw.
+      const current = giftSetVersion(
+        suggestions as unknown as GiftSuggestion[]
+      );
+      if (current !== giftsVersion) return { error: "Gifts changed" };
 
       const gift = suggestions[targetIndex] as unknown as
         | GiftSuggestion

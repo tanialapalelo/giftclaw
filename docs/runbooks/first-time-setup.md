@@ -1,7 +1,7 @@
 # First-time server setup
 
 Sets up GiftClaw on a server that already runs other sites. It takes about an
-hour, most of it waiting for the first build. Nothing here touches DNS yet: the
+hour. Nothing here touches DNS yet: the
 site is tested directly on the server first, and DNS is switched in
 [dns-cloudflare.md](dns-cloudflare.md).
 
@@ -35,11 +35,11 @@ free -h
 
 - Docker Engine and the compose plugin must be installed. If not, install them
   from Docker's official instructions for Ubuntu: https://docs.docker.com/engine/install/ubuntu/
-- The first build needs about 2 GB of free memory. If `free -h` shows less
-  available, add temporary swap or build elsewhere (see
-  [deploy.md](deploy.md), "Images built elsewhere").
-- The build downloads fonts from Google once, so the server needs outbound
-  internet access during the build.
+- The app, Postgres and Redis together are limited to about 1 GB of memory.
+  Building the images on the server needs about 2 GB more; the published images
+  avoid that (see [deploy.md](deploy.md)).
+- The server needs outbound internet access, to download the images (or, when
+  building there, packages and fonts).
 
 ## 3. Get the code and write the settings
 
@@ -89,13 +89,17 @@ sudo grep -n 'replace-with\|example.com' /opt/giftclaw/.env.production || echo "
 
 ```bash
 cd /opt/giftclaw/app
-sudo scripts/deploy.sh --dry-run "$(git rev-parse --short HEAD)"
-sudo scripts/deploy.sh "$(git rev-parse --short HEAD)"
+sudo scripts/deploy.sh --dry-run --pull "$(git rev-parse HEAD)"
+sudo scripts/deploy.sh --pull "$(git rev-parse HEAD)"
 ```
 
-The dry run prints the plan and runs nothing. The real run builds the images,
+This downloads the images CI published, so first do steps 1 and 2 of the
+[one-time setup](deploy.md#one-time-setup-for-published-images). To build on the
+server instead, leave out `--pull`.
+
+The dry run prints the plan and runs nothing. The real run downloads the images,
 starts Postgres and Redis, applies the database migrations, starts the app and
-waits until it reports healthy. The first build takes several minutes.
+waits until it reports healthy. Building on the server takes several minutes.
 
 Check it, on the server itself:
 

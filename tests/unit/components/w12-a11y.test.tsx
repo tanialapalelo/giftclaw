@@ -4,8 +4,13 @@ import userEvent from "@testing-library/user-event";
 import { RefreshBanner } from "@/components/refresh-banner";
 import { FriendForm } from "@/components/friend-form";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
-vi.mock("@/lib/actions/friend", () => ({ createFriend: vi.fn(), updateFriend: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+}));
+vi.mock("@/lib/actions/friend", () => ({
+  createFriend: vi.fn(),
+  updateFriend: vi.fn(),
+}));
 
 describe("W12", () => {
   it("hides idle banner from a11y tree, exposes when shown", () => {
@@ -26,7 +31,12 @@ describe("W12", () => {
   it("ignores duplicate tags", async () => {
     render(<FriendForm />);
     const inputs = screen.getAllByRole("textbox");
-    const tagInput = inputs.find((i) => i.getAttribute("name") === null && i.id && !["friend-name","friend-notes"].includes(i.id))!;
+    const tagInput = inputs.find(
+      (i) =>
+        i.getAttribute("name") === null &&
+        i.id &&
+        !["friend-name", "friend-notes"].includes(i.id)
+    )!;
     await userEvent.type(tagInput, "books{enter}books{enter}");
     expect(screen.getAllByText("books").length).toBe(1);
   });

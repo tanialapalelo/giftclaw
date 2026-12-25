@@ -1,7 +1,7 @@
 "use client";
 
+import { PrizeBox } from "@/components/claw-machine/prize-box";
 import { THEMES, type ThemeKey } from "@/lib/themes";
-import type { Theme } from "@/lib/themes";
 
 export function ThemePicker({
   value,
@@ -11,36 +11,42 @@ export function ThemePicker({
   onChange: (theme: ThemeKey) => void;
 }) {
   return (
-    <div>
-      <p
-        id="theme-picker-label"
-        className="mb-2 block font-pixel text-[9px] uppercase tracking-wider text-gray-400"
-      >
+    <fieldset>
+      <legend className="mb-2 font-semibold">
         Pick a vibe for their claw machine
-      </p>
-      <div
-        role="group"
-        aria-labelledby="theme-picker-label"
-        className="grid grid-cols-2 gap-3"
-      >
-        {(Object.entries(THEMES) as [ThemeKey, Theme][]).map(([key, theme]) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => onChange(key)}
-            className={`rounded-xl border bg-gray-800 p-4 text-center transition-all ${
-              value === key
-                ? "border-yellow-400 ring-2 ring-yellow-400/30 scale-[1.02]"
-                : "border-gray-700 hover:border-gray-500"
-            }`}
+      </legend>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-3 min-[420px]:grid-cols-2">
+        {(Object.keys(THEMES) as ThemeKey[]).map((theme, i) => (
+          <label
+            key={theme}
+            className="flex cursor-pointer items-center gap-3 rounded-xl border border-line bg-surface p-2.5 has-checked:border-accent has-checked:shadow-[inset_0_0_0_1px_var(--accent)] has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
           >
-            <span className="text-2xl">{theme.prize.emoji}</span>
-            <p className="mt-1 font-pixel text-[8px] text-gray-300">
-              {theme.label}
-            </p>
-          </button>
+            <input
+              type="radio"
+              name="theme"
+              value={theme}
+              checked={value === theme}
+              onChange={() => onChange(theme)}
+              className="sr-only"
+            />
+            <span
+              data-cabinet={theme}
+              aria-hidden
+              className="shrink-0 overflow-hidden rounded border-2 border-trim"
+            >
+              <span className="flex h-12 w-12 items-end justify-center scene pb-0.5">
+                <PrizeBox tone={i * 2} className="w-7" />
+              </span>
+            </span>
+            <span className="min-w-0 leading-tight">
+              <span className="block font-medium">{THEMES[theme].label}</span>
+              <span className="mt-0.5 hidden text-sm text-ink-3 sm:block">
+                {THEMES[theme].hint}
+              </span>
+            </span>
+          </label>
         ))}
       </div>
-    </div>
+    </fieldset>
   );
 }

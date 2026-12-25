@@ -4,7 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { isValidUUID } from "@/lib/utils";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { logger } from "@/lib/logger";
-import type { GiftSuggestion } from "@/types";
+import { getVibeFromGift } from "@/lib/vibe";
+import type { GiftSuggestion, ReceiverPick } from "@/types";
 
 export type GameResultWithGift = {
   id: string;
@@ -33,12 +34,34 @@ export async function getGameResultCountForFriend(
   return prisma.gameResult.count({ where: { friendId } });
 }
 
+// For the giver. The friend id is their private key to the profile, so this is
+// the one that returns the real gifts. Never accept a share token here: the
+// receiver holds that, and server actions can be called directly.
 export async function getGameResultsForFriend(
-  shareToken: string
+  friendId: string
 ): Promise<GameResultsResponse> {
-  if (!isValidUUID(shareToken)) return null;
+  if (!isValidUUID(friendId)) return null;
 
   // Callers already treat null as "no history to show"
+  const rateLimit = await checkRateLimit("readGameResults");
+  if (!rateLimit.success) return null;
+
+  try {
+    return await loadResults(friendId);
+  } catch (error) {
+    // The page's main data already loaded, so show no history rather than an
+    // error page, but leave a trace: this is a database fault, not "no plays".
+    logger.error("could not load game results", { err: error });
+    return null;
+  }
+}
+
+// For the receiver: the same picks as clues only
+export async function getPicksForReceiver(
+  shareToken: string
+): Promise<{ picks: ReceiverPick[]; totalCount: number } | null> {
+  if (!isValidUUID(shareToken)) return null;
+
   const rateLimit = await checkRateLimit("readGameResults");
   if (!rateLimit.success) return null;
 
@@ -49,30 +72,43 @@ export async function getGameResultsForFriend(
     });
     if (!friend) return null;
 
-    const [results, totalCount] = await Promise.all([
-      prisma.gameResult.findMany({
-        where: { friendId: friend.id },
-        orderBy: { createdAt: "desc" },
-        take: 10,
-      }),
-      prisma.gameResult.count({ where: { friendId: friend.id } }),
-    ]);
-
+    const { results, totalCount } = await loadResults(friend.id);
     return {
-      results: results.map((r) => ({
-        id: r.id,
-        sessionId: r.sessionId,
-        grabIndex: r.grabIndex,
-        // Prisma Json fields come back as JsonValue; cast through unknown to our typed interface
-        giftSnapshot: r.giftSnapshot as unknown as GiftSuggestion,
-        createdAt: r.createdAt.toISOString(),
-      })),
+      picks: results
+        .map((r) => ({
+          grabIndex: r.grabIndex,
+          clue: getVibeFromGift(r.giftSnapshot),
+        }))
+        .sort((a, b) => a.grabIndex - b.grabIndex),
       totalCount,
     };
   } catch (error) {
-    // The page's main data already loaded, so show no history rather than an
-    // error page, but leave a trace: this is a database fault, not "no plays".
-    logger.error("could not load game results", { err: error });
+    logger.error("could not load receiver picks", { err: error });
     return null;
   }
+}
+
+async function loadResults(
+  friendId: string
+): Promise<NonNullable<GameResultsResponse>> {
+  const [results, totalCount] = await Promise.all([
+    prisma.gameResult.findMany({
+      where: { friendId },
+      orderBy: { createdAt: "desc" },
+      take: 10,
+    }),
+    prisma.gameResult.count({ where: { friendId } }),
+  ]);
+
+  return {
+    results: results.map((r) => ({
+      id: r.id,
+      sessionId: r.sessionId,
+      grabIndex: r.grabIndex,
+      // Prisma Json fields come back as JsonValue; cast through unknown to our typed interface
+      giftSnapshot: r.giftSnapshot as unknown as GiftSuggestion,
+      createdAt: r.createdAt.toISOString(),
+    })),
+    totalCount,
+  };
 }

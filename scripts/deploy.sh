@@ -155,7 +155,11 @@ fi
 # 2. build or pull
 if [ "$PULL" -eq 1 ]; then
   log "pulling images for tag $TAG"
-  compose pull app migrate
+  if ! compose pull app migrate; then
+    echo "ERROR: could not download the images for tag $TAG. The running app was not touched." >&2
+    echo "Check that CI finished for this commit and that IMAGE_REPO is set: docs/runbooks/deploy.md" >&2
+    exit 1
+  fi
 else
   log "building images for tag $TAG (a few minutes; needs about 2 GB of free memory)"
   compose build app migrate

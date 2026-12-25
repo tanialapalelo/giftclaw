@@ -14,7 +14,7 @@ vi.mock("@/lib/actions/gift", () => ({
   getGiftSuggestionsByShareToken: vi.fn(),
 }));
 vi.mock("@/lib/actions/game", () => ({
-  getGameResultsForFriend: vi.fn(),
+  getPicksForReceiver: vi.fn(),
 }));
 vi.mock("@/components/play-client", () => ({
   PlayClient: () => null,
@@ -24,7 +24,7 @@ import PlayPage from "@/app/play/[shareToken]/page";
 import { PlayClient } from "@/components/play-client";
 import { getFriendByShareToken } from "@/lib/actions/friend";
 import { getGiftSuggestionsByShareToken } from "@/lib/actions/gift";
-import { getGameResultsForFriend } from "@/lib/actions/game";
+import { getPicksForReceiver } from "@/lib/actions/game";
 
 type FriendRow = Awaited<ReturnType<typeof getFriendByShareToken>>;
 
@@ -43,13 +43,10 @@ describe("PlayPage client props", () => {
       validUntil: null,
     } as unknown as FriendRow);
     vi.mocked(getGiftSuggestionsByShareToken).mockResolvedValue({
-      suggestions: [
-        { name: "Mug", reason: "r", priceRange: "p", category: "c" },
-      ],
-      modelVersion: "test",
-      cached: true,
+      gifts: [{ emoji: "☕", tagline: "t", moodTags: ["m"], grabbed: false }],
+      version: "v1",
     });
-    vi.mocked(getGameResultsForFriend).mockResolvedValue(null);
+    vi.mocked(getPicksForReceiver).mockResolvedValue(null);
   });
 
   async function renderPlayClientProps() {

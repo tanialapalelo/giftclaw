@@ -1,20 +1,22 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
+import { Pencil } from "lucide-react";
 import { getFriend } from "@/lib/actions/friend";
-import { THEMES } from "@/lib/themes";
-import { PixelLayout } from "@/components/pixel-layout";
-import { PixelCard } from "@/components/ui/pixel-card";
-import { PixelButton } from "@/components/ui/pixel-button";
-import { isValidUUID } from "@/lib/utils";
-import { CopyLinkButton } from "@/components/copy-link-button";
-import { RefreshOnFocus } from "@/components/refresh-on-focus";
-import { DeleteProfileButton } from "@/components/delete-profile-button";
 import { getGameResultsForFriend } from "@/lib/actions/game";
+import { toThemeKey } from "@/lib/themes";
+import { CopyLinkButton } from "@/components/copy-link-button";
+import { DeleteProfileButton } from "@/components/delete-profile-button";
+import { GiftCard } from "@/components/gift-card";
+import { RefreshOnFocus } from "@/components/refresh-on-focus";
+import { SiteHeader, ThemedPage } from "@/components/themed-page";
+import { ButtonLink } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
+import { Panel } from "@/components/ui/panel";
+import { formatBudget, type CurrencyCode } from "@/lib/currency";
+import { formatDeadline } from "@/lib/format-date";
+import { isLinkExpired } from "@/lib/link-expiry";
+import { isValidUUID } from "@/lib/utils";
 import { getVibeFromGift } from "@/lib/vibe";
 import { MAX_ATTEMPTS } from "@/lib/constants";
-import { isLinkExpired } from "@/lib/link-expiry";
-import { formatBudget } from "@/lib/currency";
-import type { CurrencyCode } from "@/lib/currency";
 
 export default async function FriendPage({
   params,
@@ -28,369 +30,142 @@ export default async function FriendPage({
   const friend = await getFriend(id);
   if (!friend) notFound();
 
-  const gameData = await getGameResultsForFriend(friend.shareToken);
-  const gameResults = gameData?.results ?? [];
+  const gameData = await getGameResultsForFriend(friend.id);
+  const results = [...(gameData?.results ?? [])].sort(
+    (a, b) => a.grabIndex - b.grabIndex
+  );
   const totalPlays = gameData?.totalCount ?? 0;
   const hasResults = totalPlays > 0;
-
-  const themeKey = friend.theme as keyof typeof THEMES;
-  const theme = THEMES[themeKey] ?? THEMES.bold;
+  const grabsLeft = Math.max(0, MAX_ATTEMPTS - totalPlays);
 
   const validUntil = friend.validUntil ? new Date(friend.validUntil) : null;
-  const deadlineText = validUntil
-    ? validUntil.toLocaleDateString("id-ID", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      })
-    : null;
   const isExpired = isLinkExpired(validUntil);
 
+  const currency = (friend.currency ?? "IDR") as CurrencyCode;
+  const budget = formatBudgetRange(
+    friend.budgetMin,
+    friend.budgetMax,
+    currency
+  );
+
   return (
-    <PixelLayout theme={theme}>
+    <ThemedPage theme={toThemeKey(friend.theme)}>
       <RefreshOnFocus signal={`${friend.updatedAt}:${totalPlays}`} />
-      <div className="space-y-6">
-        {/* Header */}
-        <div>
-          <p
-            className={`font-pixel text-[8px] uppercase tracking-widest ${theme.text.secondary}`}
-          >
-            Gift Profile
-          </p>
-          <h1 className={`mt-2 font-pixel text-lg ${theme.text.primary}`}>
-            {friend.name}
-          </h1>
-          <p className={`mt-1 font-body text-sm ${theme.text.secondary}`}>
-            {theme.label}
-          </p>
-        </div>
+      <SiteHeader />
 
-        {/* Profile Card */}
-        <PixelCard dark={theme.isDark}>
-          <div className="space-y-4">
-            <ProfileRow
-              label="✦ Interests"
-              tags={friend.interests}
-              isDark={theme.isDark}
-            />
-            <ProfileRow
-              label="🎮 Hobbies"
-              tags={friend.hobbies}
-              isDark={theme.isDark}
-            />
-            <ProfileRow
-              label="✕ Dislikes"
-              tags={friend.dislikes}
-              isDark={theme.isDark}
-            />
+      <h1 className="pixel-h1">{friend.name}&apos;s machine</h1>
+      <p className="mt-2 text-ink-2">
+        {hasResults
+          ? grabsLeft > 0
+            ? `${totalPlays} of ${MAX_ATTEMPTS} grabs used so far.`
+            : "All grabs used. Time to go shopping."
+          : isExpired
+            ? "Nobody played before the link closed."
+            : "Look over the gifts, then send the link."}
+      </p>
 
-            {(friend.budgetMin || friend.budgetMax) && (
-              <div>
-                <p
-                  className={`font-pixel text-[9px] uppercase ${theme.isDark ? "text-white/40" : "text-gray-500"}`}
-                >
-                  💰 Budget
-                </p>
-                <p
-                  className={`mt-1 font-body text-sm ${theme.isDark ? "text-white/70" : "text-gray-700"}`}
-                >
-                  {friend.budgetMin
-                    ? formatBudget(
-                        friend.budgetMin,
-                        (friend.currency ?? "IDR") as CurrencyCode
-                      )
-                    : "Any"}{" "}
-                  to{" "}
-                  {friend.budgetMax
-                    ? formatBudget(
-                        friend.budgetMax,
-                        (friend.currency ?? "IDR") as CurrencyCode
-                      )
-                    : "Any"}
-                </p>
-              </div>
-            )}
+      {/* Bookmarking matters: there is no account to come back through */}
+      {!hasResults && (
+        <p className="mt-2 text-ink-3">
+          Bookmark this page. It&apos;s the only way back to the results from
+          another device.
+        </p>
+      )}
 
-            {friend.notes && (
-              <div>
-                <p
-                  className={`font-pixel text-[9px] uppercase ${theme.isDark ? "text-white/40" : "text-gray-500"}`}
-                >
-                  📝 Notes
-                </p>
-                <p
-                  className={`mt-1 font-body text-sm ${theme.isDark ? "text-white/70" : "text-gray-700"}`}
-                >
-                  {friend.notes}
-                </p>
-              </div>
-            )}
-
-            {deadlineText && (
-              <div>
-                <p
-                  className={`font-pixel text-[9px] uppercase ${theme.isDark ? "text-white/40" : "text-gray-500"}`}
-                >
-                  ⏰ Link Closes
-                </p>
-                <p
-                  className={`mt-1 font-body text-sm ${
-                    isExpired
-                      ? "text-red-400"
-                      : theme.isDark
-                        ? "text-white/70"
-                        : "text-gray-700"
-                  }`}
-                >
-                  {deadlineText} {isExpired && "- EXPIRED"}
-                </p>
-              </div>
-            )}
-          </div>
-        </PixelCard>
-
-        {/* ── NEXT STEPS (numbered, clear flow) ── */}
-        {!hasResults && (
-          <div
-            className={`rounded-lg border-2 p-4 space-y-3 ${theme.machine.frame}`}
-          >
-            <p className="font-pixel text-[8px] text-white uppercase tracking-widest">
-              🗺 NEXT STEPS
-            </p>
-            <div className="space-y-2">
-              {[
-                {
-                  n: "1",
-                  label: "Preview Gift Ideas",
-                  desc: "See what AI suggested for " + friend.name,
-                  href: `/friends/${id}/gifts`,
-                  done: false,
-                },
-                {
-                  n: "2",
-                  label: "Copy & Send the Link",
-                  desc: "Share the play link with " + friend.name,
-                  href: null,
-                  done: false,
-                },
-                {
-                  n: "3",
-                  label: "Wait for " + friend.name + " to Play",
-                  desc: `They pick up to ${MAX_ATTEMPTS} vibes, results appear below`,
-                  href: null,
-                  done: false,
-                },
-              ].map((step) => (
-                <div key={step.n} className="flex items-start gap-3">
-                  <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/20 font-pixel text-[9px] text-white">
-                    {step.n}
-                  </div>
-                  <div className="flex-1">
-                    {step.href ? (
-                      <Link
-                        href={step.href}
-                        className="font-pixel text-[9px] text-white underline underline-offset-2"
-                      >
-                        {step.label}
-                      </Link>
-                    ) : (
-                      <p className="font-pixel text-[9px] text-white">
-                        {step.label}
-                      </p>
-                    )}
-                    <p className="font-body text-[10px] text-white/60">
-                      {step.desc}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* ── ACTION BUTTONS ── */}
-        <div className="space-y-3">
-          {/* Step 1, always visible */}
-          <Link href={`/friends/${id}/gifts`} className="block">
-            <PixelButton className="w-full bg-white text-gray-900">
-              🎁 {hasResults ? "SEE GIFT IDEAS" : "STEP 1 - PREVIEW GIFT IDEAS"}
-            </PixelButton>
-          </Link>
-
-          {/* Step 2, copy link, prominent */}
-          <div
-            className={`rounded-lg border-2 p-4 space-y-2 ${theme.machine.frame}`}
-          >
-            <p className="font-pixel text-[8px] text-white uppercase tracking-widest">
-              {hasResults
-                ? "🔗 SHARE LINK"
-                : "STEP 2 - SEND THIS TO " + friend.name.toUpperCase()}
-            </p>
-            <p className="font-body text-xs text-white/70">
-              {hasResults
-                ? `${friend.name} can still play if they haven't used all ${MAX_ATTEMPTS} attempts.`
-                : `${friend.name} will play the claw machine and they won't see your budget or notes.`}
-            </p>
-            {isExpired ? (
-              <p className="font-pixel text-[8px] text-red-300">
-                ⚠ LINK HAS EXPIRED
-              </p>
-            ) : (
-              <CopyLinkButton path={`/play/${friend.shareToken}`} />
-            )}
-          </div>
-
-          <Link href={`/friends/${id}/edit`} className="block">
-            <PixelButton className={`w-full ${theme.machine.frame} text-white`}>
-              ✏️ EDIT PROFILE
-            </PixelButton>
-          </Link>
-
-          <DeleteProfileButton id={id} name={friend.name} />
-        </div>
-
-        {/* ── RESULTS ── */}
-        {hasResults && (
-          <div className="space-y-3">
-            <div className="flex items-center gap-3">
-              <div className="h-px flex-1 bg-white/10" />
-              <p
-                className={`font-pixel text-[8px] tracking-widest ${theme.text.secondary}`}
+      {hasResults && (
+        <section className="mt-8">
+          <h2 className="mb-3 pixel-h2">What to buy</h2>
+          <ol className="divide-y divide-line rounded-xl border border-line bg-surface">
+            {results.map((result) => (
+              <GiftCard
+                key={result.id}
+                gift={result.giftSnapshot}
+                tone={result.grabIndex - 1}
               >
-                {friend.name.toUpperCase()} PLAYED ({totalPlays}/{MAX_ATTEMPTS})
+                <p className="mt-3 border-t border-line pt-3 text-sm text-ink-2">
+                  {friend.name} only saw this clue:{" "}
+                  {getVibeFromGift(result.giftSnapshot).tagline}
+                </p>
+              </GiftCard>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {/* Nothing left to share once every grab is used */}
+      {grabsLeft > 0 && (
+        <section className="mt-8">
+          {isExpired ? (
+            <Notice title="The play link has closed">
+              Edit the profile and set a later date to open it again.
+            </Notice>
+          ) : (
+            <Panel>
+              <h2 className="pixel-h2">Send this to {friend.name}</h2>
+              <p className="mb-4 mt-1 text-ink-2">
+                Your budget and notes stay on this page.
+                {validUntil &&
+                  ` The link closes after ${formatDeadline(validUntil)}.`}
               </p>
-              <div className="h-px flex-1 bg-white/10" />
-            </div>
+              <CopyLinkButton path={`/play/${friend.shareToken}`} />
+            </Panel>
+          )}
+        </section>
+      )}
 
-            <p
-              className={`font-body text-xs text-center ${theme.text.secondary}`}
-            >
-              {friend.name} grabbed {totalPlays} gift
-              {totalPlays > 1 ? "s" : ""}, here&apos;s what to buy:
-            </p>
-
-            {gameResults.map((result) => {
-              const vibe = getVibeFromGift(result.giftSnapshot);
-              return (
-                <div
-                  key={result.id}
-                  className={`rounded-lg border-2 p-4 space-y-2 ${theme.prize.box}`}
-                >
-                  {/* Grab number */}
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`font-pixel text-[7px] ${theme.text.secondary}`}
-                    >
-                      GRAB {result.grabIndex}
-                    </span>
-                    <span className="text-lg">{vibe.emoji}</span>
-                    <div className="flex gap-1 ml-auto">
-                      {vibe.moodTags.map((tag) => (
-                        <span
-                          key={tag}
-                          className={`rounded-full px-2 py-0.5 font-body text-[10px] bg-black/10 ${theme.text.secondary}`}
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* What the player saw (the clue) */}
-                  <div
-                    className={`rounded p-2 bg-black/5 border border-black/10`}
-                  >
-                    <p
-                      className={`font-pixel text-[7px] mb-1 ${theme.text.secondary}`}
-                    >
-                      CLUE {friend.name.toUpperCase()} SAW:
-                    </p>
-                    <p
-                      className={`font-body text-xs italic leading-relaxed ${theme.text.secondary}`}
-                    >
-                      &ldquo;{vibe.tagline}&rdquo;
-                    </p>
-                  </div>
-
-                  {/* Actual gift to buy */}
-                  <div>
-                    <p
-                      className={`font-pixel text-[7px] mb-1 ${theme.text.secondary}`}
-                    >
-                      GIFT TO BUY:
-                    </p>
-                    <p
-                      className={`font-pixel text-[9px] leading-relaxed ${theme.text.primary}`}
-                    >
-                      {result.giftSnapshot.name}
-                    </p>
-                    <p
-                      className={`font-body text-xs mt-0.5 ${theme.text.secondary}`}
-                    >
-                      {result.giftSnapshot.priceRange} ·{" "}
-                      {result.giftSnapshot.category}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {!hasResults && (
-          <div
-            className={`rounded border p-4 text-center space-y-1 border-dashed ${theme.text.secondary}`}
-          >
-            <p className="font-pixel text-[8px]">
-              WAITING FOR {friend.name.toUpperCase()} TO PLAY
-            </p>
-            <p className="font-body text-xs">
-              Results appear here once they use the link
-            </p>
-          </div>
-        )}
-
-        {/* Back */}
-        <div className="text-center">
-          <Link
-            href="/"
-            className={`inline-flex items-center gap-1.5 rounded-full border px-5 py-2 font-pixel text-[9px] uppercase tracking-wider transition-opacity hover:opacity-70 ${theme.text.secondary} border-current`}
-          >
-            ← HOME
-          </Link>
-        </div>
+      <div className="mt-6">
+        <ButtonLink
+          href={`/friends/${id}/gifts`}
+          variant="secondary"
+          className="w-full"
+        >
+          See all eight gifts
+        </ButtonLink>
       </div>
-    </PixelLayout>
+
+      <section className="mt-10">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="pixel-h2">What you told us</h2>
+          <ButtonLink href={`/friends/${id}/edit`} variant="quiet">
+            <Pencil aria-hidden size={16} />
+            Edit
+          </ButtonLink>
+        </div>
+        <dl className="divide-y divide-line border-y border-line">
+          <Detail label="Interests" value={friend.interests.join(", ")} />
+          <Detail label="Hobbies" value={friend.hobbies.join(", ")} />
+          <Detail label="Dislikes" value={friend.dislikes.join(", ")} />
+          <Detail label="Budget" value={budget} />
+          <Detail label="Notes" value={friend.notes} />
+        </dl>
+      </section>
+
+      <div className="mt-10">
+        <DeleteProfileButton id={id} name={friend.name} />
+      </div>
+    </ThemedPage>
   );
 }
 
-function ProfileRow({
-  label,
-  tags,
-  isDark = false,
-}: {
-  label: string;
-  tags: string[];
-  isDark?: boolean;
-}) {
-  if (tags.length === 0) return null;
+function formatBudgetRange(
+  min: number | null,
+  max: number | null,
+  currency: CurrencyCode
+): string | null {
+  if (min && max) {
+    return `${formatBudget(min, currency)} to ${formatBudget(max, currency)}`;
+  }
+  if (min) return `From ${formatBudget(min, currency)}`;
+  if (max) return `Up to ${formatBudget(max, currency)}`;
+  return null;
+}
+
+function Detail({ label, value }: { label: string; value: string | null }) {
+  if (!value) return null;
   return (
-    <div>
-      <p
-        className={`font-pixel text-[9px] uppercase ${isDark ? "text-white/40" : "text-gray-500"}`}
-      >
-        {label}
-      </p>
-      <div className="mt-1 flex flex-wrap gap-2">
-        {tags.map((tag, i) => (
-          <span
-            key={i}
-            className={`rounded px-2 py-1 font-body text-xs ${isDark ? "bg-white/10 text-white/75" : "bg-gray-100 text-gray-700"}`}
-          >
-            {tag}
-          </span>
-        ))}
-      </div>
+    <div className="gap-4 py-3 sm:flex">
+      <dt className="w-28 shrink-0 text-ink-3">{label}</dt>
+      <dd className="min-w-0 break-words">{value}</dd>
     </div>
   );
 }

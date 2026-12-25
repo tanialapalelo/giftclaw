@@ -1,7 +1,9 @@
 import { GoogleGenAI, Type } from "@google/genai";
-import type { FriendProfile } from "@/types";
+import { z } from "zod";
+import type { FriendProfile, GiftSuggestion } from "@/types";
 import { CURRENCIES, formatBudget } from "@/lib/currency";
 import type { CurrencyCode } from "@/lib/currency";
+import { MAX_ATTEMPTS } from "@/lib/constants";
 import { geminiModel } from "@/lib/env";
 
 // Created on first use, not at import, so `next build` and the health check
@@ -12,9 +14,12 @@ function getClient(): GoogleGenAI {
   return client;
 }
 
-// responseJsonSchema always output with this schema.
-// it's different from responseMimeType that only tries to output JSON (could be failed).
-// therefore response.text always returns valid JSON, no need for try/catch parse.
+// Below nginx's 75 s, so a slow model gives the visitor our own message
+const TIMEOUT_MS = 60_000;
+const GIFT_COUNT = 8;
+
+// Asks the model for this shape. It is a request, not a guarantee: a cut-off or
+// empty answer still gets through, so parseGifts() checks what comes back.
 const giftResponseSchema = {
   type: Type.OBJECT,
   properties: {
@@ -63,6 +68,48 @@ const giftResponseSchema = {
   required: ["suggestions"],
 };
 
+const text = (max: number) => z.string().trim().min(1).max(max);
+const giftSchema = z.object({
+  name: text(200),
+  reason: text(2000),
+  priceRange: text(200),
+  category: text(100),
+  emoji: z.string().trim().max(32).optional(),
+});
+
+// The result is cached for good, so an unusable list has to fail here: the
+// caller then asks the visitor to try again instead of storing an empty machine.
+export function parseGifts(json: string | undefined): GiftSuggestion[] {
+  const { suggestions } = z
+    .object({ suggestions: z.array(z.unknown()) })
+    .parse(JSON.parse(json || "{}"));
+
+  // Grabs are counted by gift name, so a repeated name would block both boxes
+  const byName = new Map<string, GiftSuggestion>();
+  for (const suggestion of suggestions) {
+    const gift = giftSchema.safeParse(suggestion);
+    if (gift.success && !byName.has(gift.data.name)) {
+      byName.set(gift.data.name, gift.data);
+    }
+  }
+
+  const gifts = [...byName.values()].slice(0, GIFT_COUNT);
+  if (gifts.length < MAX_ATTEMPTS) {
+    throw new Error("the model returned too few usable gifts");
+  }
+  return gifts;
+}
+
+// Either end of the budget may be left open
+function describeBudget(friend: FriendProfile, currency: CurrencyCode): string {
+  const min = friend.budgetMin && formatBudget(friend.budgetMin, currency);
+  const max = friend.budgetMax && formatBudget(friend.budgetMax, currency);
+  if (min && max) return `${min} - ${max}`;
+  if (max) return `up to ${max}`;
+  if (min) return `at least ${min}`;
+  return "flexible";
+}
+
 // The friend's name never goes to Gemini (open decision D5): it adds nothing to
 // gift quality, and the free tier may use prompts to improve Google's products.
 // People often type the name into the free-text fields too, so replace the full
@@ -88,10 +135,7 @@ export async function analyzeGifts(friend: FriendProfile) {
   const scrub = (text: string) => redactName(text, friend.name);
   const currency = (friend.currency ?? "IDR") as CurrencyCode;
   const currencyInfo = CURRENCIES[currency];
-  const budget =
-    friend.budgetMin && friend.budgetMax
-      ? `${formatBudget(friend.budgetMin, currency)} - ${formatBudget(friend.budgetMax, currency)}`
-      : "flexible";
+  const budget = describeBudget(friend, currency);
 
   const currentYear = new Date().getFullYear();
 
@@ -125,8 +169,9 @@ For the emoji field, pick one emoji that visually represents the specific gift i
       responseMimeType: "application/json",
       responseJsonSchema: giftResponseSchema,
       temperature: 0.7,
+      httpOptions: { timeout: TIMEOUT_MS },
     },
   });
 
-  return JSON.parse(response.text ?? "{}");
+  return { suggestions: parseGifts(response.text) };
 }

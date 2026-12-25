@@ -14,7 +14,7 @@ vi.mock("@google/genai", () => ({
   },
 }));
 
-import { analyzeGifts, redactName } from "@/lib/gemini";
+import { analyzeGifts, parseGifts, redactName } from "@/lib/gemini";
 
 function profile(overrides: Partial<FriendProfile> = {}): FriendProfile {
   return {
@@ -65,10 +65,55 @@ describe("redactName", () => {
   });
 });
 
+const gift = (name: string, extra = {}) => ({
+  name,
+  reason: "They will like it.",
+  priceRange: "Rp 100.000",
+  category: "Home & Living",
+  emoji: "🪴",
+  ...extra,
+});
+const answer = (...suggestions: unknown[]) => JSON.stringify({ suggestions });
+
+describe("parseGifts", () => {
+  it("keeps usable gifts, once each, and drops broken ones", () => {
+    const gifts = parseGifts(
+      answer(gift("A"), gift("A"), { name: "no reason" }, gift("B"), gift("C"))
+    );
+    expect(gifts.map((g) => g.name)).toEqual(["A", "B", "C"]);
+  });
+
+  it("never returns more than eight", () => {
+    const names = [..."ABCDEFGHIJ"].map((n) => gift(n));
+    expect(parseGifts(answer(...names))).toHaveLength(8);
+  });
+
+  it.each([
+    ["an empty answer", undefined],
+    ["an empty list", answer()],
+    ["fewer gifts than grabs", answer(gift("A"), gift("B"))],
+    ["a cut-off answer", '{"suggestions":[{"name":"A"'],
+  ])("refuses %s, so it is never cached", (_, text) => {
+    expect(() => parseGifts(text)).toThrow();
+  });
+});
+
 describe("analyzeGifts prompt", () => {
   beforeEach(() => {
     generateContent.mockReset();
-    generateContent.mockResolvedValue({ text: '{"suggestions":[]}' });
+    generateContent.mockResolvedValue({
+      text: answer(gift("A"), gift("B"), gift("C")),
+    });
+  });
+
+  it.each([
+    [100000, 200000, /<budget>\D*100\.000 - \D*200\.000</],
+    [null, 200000, /<budget>up to \D*200\.000</],
+    [100000, null, /<budget>at least \D*100\.000</],
+    [null, null, /<budget>flexible</],
+  ])("tells the model the budget %s to %s", async (min, max, expected) => {
+    await analyzeGifts(profile({ budgetMin: min, budgetMax: max }));
+    expect(generateContent.mock.calls[0][0].contents).toMatch(expected);
   });
 
   it("never sends the friend's name to Gemini", async () => {

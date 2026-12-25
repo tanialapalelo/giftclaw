@@ -22,6 +22,23 @@ export interface GiftSuggestion {
   emoji?: string;
 }
 
+/** What a receiver may know about a gift: a hint, never the gift itself */
+export interface GiftClue {
+  emoji: string;
+  tagline: string;
+  moodTags: string[];
+}
+
+/** One box in the machine; its position in the list is what a grab refers to */
+export interface ReceiverGift extends GiftClue {
+  grabbed: boolean;
+}
+
+export interface ReceiverPick {
+  grabIndex: number;
+  clue: GiftClue;
+}
+
 export interface GiftAnalysisResult {
   suggestions: GiftSuggestion[];
   modelVersion: string;

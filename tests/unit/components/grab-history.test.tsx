@@ -2,17 +2,15 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { GrabHistory } from "@/components/grab-history";
-import { THEMES } from "@/lib/themes";
 
 vi.mock("@/lib/actions/game", () => ({
-  getGameResultsForFriend: vi.fn().mockResolvedValue(null),
+  getPicksForReceiver: vi.fn().mockResolvedValue(null),
 }));
 
-const GIFT = {
-  name: "Vintage Camera",
-  reason: "matches their retro aesthetic",
-  priceRange: "$50-100",
-  category: "hobby",
+const CLUE = {
+  emoji: "📷",
+  tagline: "Something for the hands and heart of a creator...",
+  moodTags: ["creative", "expressive"],
 };
 
 describe("GrabHistory - stop-early flow", () => {
@@ -24,8 +22,7 @@ describe("GrabHistory - stop-early flow", () => {
     render(
       <GrabHistory
         shareToken="token-1"
-        localHistory={[GIFT]}
-        theme={THEMES.bold}
+        localHistory={[CLUE]}
         canPlayAgain={false}
       />
     );
@@ -40,8 +37,7 @@ describe("GrabHistory - stop-early flow", () => {
     render(
       <GrabHistory
         shareToken="token-1"
-        localHistory={[GIFT]}
-        theme={THEMES.bold}
+        localHistory={[CLUE]}
         canPlayAgain={true}
         onPlayAgain={onPlayAgain}
       />
@@ -59,8 +55,7 @@ describe("GrabHistory - stop-early flow", () => {
     render(
       <GrabHistory
         shareToken="token-1"
-        localHistory={[GIFT]}
-        theme={THEMES.bold}
+        localHistory={[CLUE]}
         canPlayAgain={true}
         onPlayAgain={vi.fn()}
       />
@@ -80,8 +75,7 @@ describe("GrabHistory - stop-early flow", () => {
     render(
       <GrabHistory
         shareToken="token-1"
-        localHistory={[GIFT]}
-        theme={THEMES.bold}
+        localHistory={[CLUE]}
         canPlayAgain={true}
         onPlayAgain={onPlayAgain}
       />

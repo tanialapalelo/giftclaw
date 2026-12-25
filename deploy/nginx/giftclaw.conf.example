@@ -92,11 +92,11 @@ server {
     # file must be readable by root only (chmod 600).
     ssl_certificate     /etc/nginx/ssl/giftclaw/origin.pem;
     ssl_certificate_key /etc/nginx/ssl/giftclaw/origin.key;
-    ssl_protocols       TLSv1.2 TLSv1.3;
-    ssl_prefer_server_ciphers off;
-    ssl_session_cache   shared:giftclaw_ssl:10m;
-    ssl_session_timeout 1d;
-    ssl_session_tickets off;
+    # No ssl_protocols, ssl_session_* or cipher lines here on purpose. Sites
+    # that share one address and port also share TLS session handling, and
+    # settings that differ from the neighbours' made Cloudflare's resumed
+    # connections fail ("bad cipher" in this log at info level, error 525 for
+    # visitors). Tune TLS once, in the http block of /etc/nginx/nginx.conf.
 
     # Optional hardening: only accept connections that carry Cloudflare's
     # client certificate (Authenticated Origin Pulls). Download Cloudflare's

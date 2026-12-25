@@ -11,6 +11,7 @@ vi.mock("@/lib/prisma", () => ({
     giftSuggestion: {
       findFirst: vi.fn(),
     },
+    gameResult: { findMany: vi.fn(async () => []) },
     $transaction: vi.fn(),
   },
 }));
@@ -22,6 +23,7 @@ vi.mock("@/lib/rate-limit", () => ({
 }));
 
 // Import after mock, so we get the mocked version
+import { giftSetVersion } from "@/lib/receiver-view";
 import { prisma } from "@/lib/prisma";
 import {
   getGiftSuggestionsByShareToken,
@@ -109,11 +111,14 @@ function mockFriend(validUntil: Date | null = null) {
   } as unknown as Awaited<ReturnType<typeof prisma.friend.findUnique>>);
 }
 
-const grab = (targetIndex: number) =>
+const VERSION = giftSetVersion(SUGGESTIONS);
+
+const grab = (targetIndex: number, giftsVersion = VERSION) =>
   saveGameResult({
     shareToken: SHARE_TOKEN,
     sessionId: SESSION_ID,
     targetIndex,
+    giftsVersion,
   });
 
 // Calls the action the way a hand-crafted POST could: any shape at all
@@ -142,6 +147,14 @@ describe("saveGameResult", () => {
     ]);
   });
 
+  // The giver edited the profile while the friend had the machine open: the
+  // same index now means another gift than the clue on their screen
+  it("refuses a grab made on a gift set that was replaced", async () => {
+    const { create } = useFakeDb();
+    expect(await grab(2, "an-older-set")).toEqual({ error: "Gifts changed" });
+    expect(create).not.toHaveBeenCalled();
+  });
+
   it("numbers each grab after the ones already saved for this friend", async () => {
     const { saved } = useFakeDb({
       saved: [{ grabIndex: 1, giftSnapshot: SUGGESTIONS[0] }],
@@ -158,6 +171,7 @@ describe("saveGameResult", () => {
       shareToken: SHARE_TOKEN,
       sessionId: SESSION_ID,
       targetIndex: 0,
+      giftsVersion: VERSION,
       giftSnapshot: { name: "FORGED: a new car", priceRange: "Rp 999.999.999" },
     });
 
@@ -172,6 +186,7 @@ describe("saveGameResult", () => {
       shareToken: SHARE_TOKEN,
       sessionId: SESSION_ID,
       targetIndex: 0,
+      giftsVersion: VERSION,
       grabIndex: 999,
     });
 
@@ -191,23 +206,48 @@ describe("saveGameResult", () => {
     ],
     [
       "a negative index",
-      { shareToken: SHARE_TOKEN, sessionId: SESSION_ID, targetIndex: -1 },
+      {
+        shareToken: SHARE_TOKEN,
+        sessionId: SESSION_ID,
+        targetIndex: -1,
+        giftsVersion: VERSION,
+      },
     ],
     [
       "a fractional index",
-      { shareToken: SHARE_TOKEN, sessionId: SESSION_ID, targetIndex: 1.5 },
+      {
+        shareToken: SHARE_TOKEN,
+        sessionId: SESSION_ID,
+        targetIndex: 1.5,
+        giftsVersion: VERSION,
+      },
     ],
     [
       "a string index",
-      { shareToken: SHARE_TOKEN, sessionId: SESSION_ID, targetIndex: "1" },
+      {
+        shareToken: SHARE_TOKEN,
+        sessionId: SESSION_ID,
+        targetIndex: "1",
+        giftsVersion: VERSION,
+      },
     ],
     [
       "a bad share token",
-      { shareToken: "nope", sessionId: SESSION_ID, targetIndex: 0 },
+      {
+        shareToken: "nope",
+        sessionId: SESSION_ID,
+        targetIndex: 0,
+        giftsVersion: VERSION,
+      },
     ],
     [
       "a bad session id",
-      { shareToken: SHARE_TOKEN, sessionId: "nope", targetIndex: 0 },
+      {
+        shareToken: SHARE_TOKEN,
+        sessionId: "nope",
+        targetIndex: 0,
+        giftsVersion: VERSION,
+      },
     ],
     ["no payload", undefined],
   ])("rejects %s before touching the database", async (_label, payload) => {
@@ -315,7 +355,7 @@ describe("getGiftSuggestionsByShareToken", () => {
     expect(result).toEqual({ error: "Friend not found" });
   });
 
-  it("resolves the friend server-side and returns cached suggestions", async () => {
+  it("resolves the friend server-side and returns clues, never the gifts", async () => {
     vi.mocked(prisma.friend.findUnique).mockResolvedValue({
       id: FRIEND_ID,
     } as unknown as Awaited<ReturnType<typeof prisma.friend.findUnique>>);
@@ -325,6 +365,9 @@ describe("getGiftSuggestionsByShareToken", () => {
     } as unknown as Awaited<
       ReturnType<typeof prisma.giftSuggestion.findFirst>
     >);
+    vi.mocked(prisma.gameResult.findMany).mockResolvedValueOnce([
+      { giftSnapshot: SUGGESTIONS[2] },
+    ] as unknown as Awaited<ReturnType<typeof prisma.gameResult.findMany>>);
 
     const result = await getGiftSuggestionsByShareToken(SHARE_TOKEN);
 
@@ -335,7 +378,20 @@ describe("getGiftSuggestionsByShareToken", () => {
     expect(prisma.giftSuggestion.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({ where: { friendId: FRIEND_ID } })
     );
-    expect(result).toMatchObject({ suggestions: SUGGESTIONS, cached: true });
+    if ("error" in result) throw new Error(result.error);
+    expect(result.gifts).toHaveLength(SUGGESTIONS.length);
+    expect(result.gifts.findIndex((g) => g.grabbed)).toBe(2);
+    expect(result.gifts.filter((g) => g.grabbed)).toHaveLength(1);
+    // An allowlist: a field added to gifts later must not slip through
+    for (const gift of result.gifts) {
+      expect(Object.keys(gift).sort()).toEqual([
+        "emoji",
+        "grabbed",
+        "moodTags",
+        "tagline",
+      ]);
+    }
+    expect(JSON.stringify(result)).not.toMatch(/Gift \d|Reason \d|Rp/);
     // The friend id is only used to look up suggestions, never returned
     expect(JSON.stringify(result)).not.toContain(FRIEND_ID);
   });

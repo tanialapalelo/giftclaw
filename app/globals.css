@@ -1,491 +1,392 @@
 @import "tailwindcss";
 
-@theme {
-  --font-pixel: var(--font-pixel), monospace;
-  --font-body: var(--font-body), sans-serif;
+/* A phone on its side: too low for the machine with its controls underneath */
+@custom-variant short (@media (orientation: landscape) and (max-height: 540px));
+
+:root {
+  --ribbon-0: var(--color-red-400);
+  --ribbon-1: var(--color-yellow-400);
+  --ribbon-2: var(--color-blue-400);
+  --ribbon-3: var(--color-green-400);
+  --ribbon-4: var(--color-purple-400);
+  --ribbon-5: var(--color-pink-400);
+  --ribbon-6: var(--color-orange-400);
+  --ribbon-7: var(--color-teal-400);
+  color-scheme: dark;
 }
 
-/* ===== PIXEL ART CORE ===== */
-.pixel-render {
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
+/* Four arcade machines. A page, or a single machine inside it, picks one with
+   data-cabinet; everything else reads these roles and never a raw color.
+   --box-N / --edge-N are the wrapping papers of the prizes, --ribbon-N their
+   bows. Tailwind only ships the colors it finds written out in full, so list
+   them here and not in a component. */
+:root,
+[data-cabinet="classic"] {
+  --page: #0a1228;
+  --page-top: #1a2a5e;
+  --surface: #121d3d;
+  --field: #1c2a54;
+  --line: #33457f;
+  --title: #ffcc33;
+  --ink: #f1f4ff;
+  --ink-2: #c9d3ee;
+  --ink-3: #9fadd6;
+  --cab: #1d2b5c;
+  --marquee: #c9222c;
+  --marquee-ink: #fff3c4;
+  --trim: #ffcc33;
+  --floor: #f2b32c;
+  --rail: #7a86a8;
+  --rod: #56628a;
+  --finger: #36406a;
+  --panel: #ffc928;
+  --move: #d3262f;
+  --move-ink: #fff;
+  --grab: #2fc26b;
+  --grab-ink: #04260f;
+  --accent: #ffcc33;
+  --accent-ink: #141a33;
+  --reveal: #ffcc33;
+  --reveal-ink: #141a33;
+  --reveal-button: #1a2a5e;
+  --reveal-button-ink: #ffcc33;
+  --danger: #ffa9a3;
+  --scene: url("/scenes/classic.png");
+  --tile: url("/scenes/classic-tile.png");
+  --box-0: var(--color-red-100);
+  --edge-0: var(--color-red-400);
+  --box-1: var(--color-yellow-100);
+  --edge-1: var(--color-yellow-400);
+  --box-2: var(--color-sky-100);
+  --edge-2: var(--color-sky-400);
+  --box-3: var(--color-emerald-100);
+  --edge-3: var(--color-emerald-400);
+  --box-4: var(--color-purple-100);
+  --edge-4: var(--color-purple-400);
+  --box-5: var(--color-pink-100);
+  --edge-5: var(--color-pink-400);
+  --box-6: var(--color-orange-100);
+  --edge-6: var(--color-orange-400);
+  --box-7: var(--color-teal-100);
+  --edge-7: var(--color-teal-400);
+}
+[data-cabinet="soft"] {
+  --page: #260d1c;
+  --page-top: #5a2140;
+  --surface: #3a152a;
+  --field: #4e1f39;
+  --line: #7d3d5b;
+  --title: #ffe3d0;
+  --ink: #fff3ec;
+  --ink-2: #f2cbc8;
+  --ink-3: #dda9ae;
+  --cab: #5c2540;
+  --marquee: #8c3557;
+  --marquee-ink: #ffe9cf;
+  --trim: #f2c98a;
+  --floor: #c46f7f;
+  --rail: #b98a5e;
+  --rod: #f2c98a;
+  --finger: #ffe6bd;
+  --panel: #6b2c4a;
+  --move: #97405f;
+  --move-ink: #ffe9cf;
+  --grab: #f594a3;
+  --grab-ink: #3a0f22;
+  --accent: #f2c98a;
+  --accent-ink: #3a152a;
+  --reveal: #8c3557;
+  --reveal-ink: #fff;
+  --reveal-button: #f2c98a;
+  --reveal-button-ink: #3a152a;
+  --danger: #ffc0b8;
+  --scene: url("/scenes/soft.png");
+  --tile: url("/scenes/soft-tile.png");
+  --box-0: var(--color-rose-300);
+  --edge-0: var(--color-rose-600);
+  --box-1: var(--color-amber-300);
+  --edge-1: var(--color-amber-600);
+  --box-2: var(--color-pink-300);
+  --edge-2: var(--color-pink-600);
+  --box-3: var(--color-purple-300);
+  --edge-3: var(--color-purple-600);
+  --box-4: var(--color-orange-300);
+  --edge-4: var(--color-orange-600);
+  --box-5: var(--color-red-300);
+  --edge-5: var(--color-red-600);
+  --box-6: var(--color-violet-300);
+  --edge-6: var(--color-violet-600);
+  --box-7: var(--color-fuchsia-300);
+  --edge-7: var(--color-fuchsia-600);
+}
+[data-cabinet="cute"] {
+  --page: #24114d;
+  --page-top: #5527a0;
+  --surface: #331a68;
+  --field: #432482;
+  --line: #6d46b8;
+  --title: #ffe66b;
+  --ink: #fdf3ff;
+  --ink-2: #e8d3fc;
+  --ink-3: #cdb0f0;
+  --cab: #7a35b8;
+  --marquee: #ff86bf;
+  --marquee-ink: #4a0f55;
+  --trim: #ffe066;
+  --floor: #ffd45e;
+  --rail: #d48be0;
+  --rod: #fff0b8;
+  --finger: #fffaf0;
+  --panel: #a83db0;
+  --move: #6a2aa5;
+  --move-ink: #ffef9f;
+  --grab: #ffe066;
+  --grab-ink: #47125a;
+  --accent: #ffe066;
+  --accent-ink: #3b1163;
+  --reveal: #a0309c;
+  --reveal-ink: #fff;
+  --reveal-button: #ffe066;
+  --reveal-button-ink: #3b1163;
+  --danger: #ffc4cf;
+  --scene: url("/scenes/cute.png");
+  --tile: url("/scenes/cute-tile.png");
+  --box-0: var(--color-fuchsia-400);
+  --edge-0: var(--color-fuchsia-700);
+  --box-1: var(--color-cyan-300);
+  --edge-1: var(--color-cyan-600);
+  --box-2: var(--color-lime-300);
+  --edge-2: var(--color-lime-600);
+  --box-3: var(--color-orange-400);
+  --edge-3: var(--color-orange-700);
+  --box-4: var(--color-violet-400);
+  --edge-4: var(--color-violet-700);
+  --box-5: var(--color-pink-400);
+  --edge-5: var(--color-pink-700);
+  --box-6: var(--color-yellow-300);
+  --edge-6: var(--color-yellow-600);
+  --box-7: var(--color-red-400);
+  --edge-7: var(--color-red-700);
+}
+[data-cabinet="bold"] {
+  --page: #080b20;
+  --page-top: #241a5e;
+  --surface: #12163a;
+  --field: #1c2250;
+  --line: #384085;
+  --title: #7ef0ff;
+  --ink: #eef1ff;
+  --ink-2: #c4cbf3;
+  --ink-3: #9ea8db;
+  --cab: #1e2257;
+  --marquee: #33207c;
+  --marquee-ink: #7ef0ff;
+  --trim: #37d5f0;
+  --floor: #34307f;
+  --rail: #5c66a8;
+  --rod: #aab4e8;
+  --finger: #5cecff;
+  --panel: #2a2f78;
+  --move: #4446a8;
+  --move-ink: #fff;
+  --grab: #ff6aa6;
+  --grab-ink: #2c0520;
+  --accent: #37d5f0;
+  --accent-ink: #07122b;
+  --reveal: #4a2a96;
+  --reveal-ink: #fff;
+  --reveal-button: #37d5f0;
+  --reveal-button-ink: #07122b;
+  --danger: #ffa9b8;
+  --scene: url("/scenes/bold.png");
+  --tile: url("/scenes/bold-tile.png");
+  --box-0: var(--color-red-100);
+  --edge-0: var(--color-red-400);
+  --box-1: var(--color-yellow-100);
+  --edge-1: var(--color-yellow-400);
+  --box-2: var(--color-sky-100);
+  --edge-2: var(--color-sky-400);
+  --box-3: var(--color-emerald-100);
+  --edge-3: var(--color-emerald-400);
+  --box-4: var(--color-purple-100);
+  --edge-4: var(--color-purple-400);
+  --box-5: var(--color-pink-100);
+  --edge-5: var(--color-pink-400);
+  --box-6: var(--color-orange-100);
+  --edge-6: var(--color-orange-400);
+  --box-7: var(--color-teal-100);
+  --edge-7: var(--color-teal-400);
 }
 
-.pixel-border {
-  box-shadow:
-    -4px 0 0 0 currentColor,
-    4px 0 0 0 currentColor,
-    0 -4px 0 0 currentColor,
-    0 4px 0 0 currentColor;
+@theme inline {
+  --font-display: var(--font-pixel, ui-monospace), monospace;
+  --font-sans: var(--font-body, ui-sans-serif), system-ui, sans-serif;
+
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-field: var(--field);
+  --color-title: var(--title);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --color-cab: var(--cab);
+  --color-marquee: var(--marquee);
+  --color-marquee-ink: var(--marquee-ink);
+  --color-trim: var(--trim);
+  --color-floor: var(--floor);
+  --color-rail: var(--rail);
+  --color-rod: var(--rod);
+  --color-finger: var(--finger);
+  --color-panel: var(--panel);
+  --color-move: var(--move);
+  --color-move-ink: var(--move-ink);
+  --color-grab: var(--grab);
+  --color-grab-ink: var(--grab-ink);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-reveal: var(--reveal);
+  --color-reveal-ink: var(--reveal-ink);
+  --color-reveal-button: var(--reveal-button);
+  --color-reveal-button-ink: var(--reveal-button-ink);
+  --color-danger: var(--danger);
+
+  --animate-enter: enter 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-sweep: sweep 1.4s steps(12) infinite;
+  --animate-ticker: ticker 28s linear infinite;
+  --animate-thud: thud 0.25s steps(4);
+  --animate-bulb: bulb 0.5s step-end infinite;
 }
 
-/* ===== CRT OVERLAY ===== */
-.crt-overlay::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(
-    0deg,
-    transparent,
-    transparent 2px,
-    rgba(0, 0, 0, 0.08) 2px,
-    rgba(0, 0, 0, 0.08) 4px
-  );
-  pointer-events: none;
-  z-index: 10;
-}
-.crt-overlay::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    ellipse at center,
-    transparent 55%,
-    rgba(0, 0, 0, 0.45) 100%
-  );
-  pointer-events: none;
-  z-index: 9;
-}
-
-/* ===== NEON GLOW EFFECTS ===== */
-.neon-pink {
-  box-shadow:
-    0 0 8px #ff69b4,
-    0 0 16px #ff69b4,
-    0 0 32px #ff69b4,
-    inset 0 0 8px rgba(255, 105, 180, 0.1);
-}
-.neon-cyan {
-  box-shadow:
-    0 0 8px #00e5ff,
-    0 0 16px #00e5ff,
-    0 0 32px #00e5ff,
-    inset 0 0 8px rgba(0, 229, 255, 0.1);
-}
-.neon-purple {
-  box-shadow:
-    0 0 8px #c084fc,
-    0 0 16px #c084fc,
-    0 0 32px #c084fc,
-    inset 0 0 8px rgba(192, 132, 252, 0.1);
-}
-.neon-yellow {
-  box-shadow:
-    0 0 8px #facc15,
-    0 0 16px #facc15,
-    0 0 32px #facc15,
-    inset 0 0 8px rgba(250, 204, 21, 0.1);
-}
-
-/* ===== MACHINE GLASS EFFECT ===== */
-/* Efek kaca transparan seperti claw machine asli */
-.machine-glass {
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.15) 0%,
-    transparent 50%,
-    rgba(255, 255, 255, 0.05) 100%
-  );
-  pointer-events: none;
-}
-
-/* ===== PIXEL BACKGROUNDS ===== */
-.bg-pixel-stars {
-  background-image:
-    radial-gradient(1px 1px at 10% 15%, rgba(255, 255, 255, 0.95), transparent),
-    radial-gradient(1px 1px at 25% 40%, rgba(255, 255, 255, 0.75), transparent),
-    radial-gradient(2px 2px at 50% 20%, white, transparent),
-    radial-gradient(1px 1px at 75% 60%, rgba(255, 255, 255, 0.85), transparent),
-    radial-gradient(2px 2px at 90% 35%, white, transparent),
-    radial-gradient(1px 1px at 35% 75%, rgba(255, 255, 255, 0.7), transparent),
-    radial-gradient(1px 1px at 60% 85%, white, transparent),
-    radial-gradient(2px 2px at 80% 90%, rgba(255, 255, 255, 0.75), transparent);
-  background-size: 300px 200px;
-}
-.bg-pixel-grid {
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-  background-size: 24px 24px;
-}
-.bg-pixel-check {
-  background-image:
-    linear-gradient(45deg, rgba(0, 0, 0, 0.07) 25%, transparent 25%),
-    linear-gradient(-45deg, rgba(0, 0, 0, 0.07) 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, rgba(0, 0, 0, 0.07) 75%),
-    linear-gradient(-45deg, transparent 75%, rgba(0, 0, 0, 0.07) 75%);
-  background-size: 16px 16px;
-  background-position:
-    0 0,
-    0 8px,
-    8px -8px,
-    -8px 0px;
-}
-
-/* ===== ANIMATIONS ===== */
-@keyframes poof {
-  0% {
-    transform: scale(1);
-    opacity: 1;
-  }
-  50% {
-    transform: scale(1.8);
-    opacity: 0.7;
-  }
-  100% {
-    transform: scale(0);
-    opacity: 0;
-  }
-}
-@keyframes fade-in {
-  0% {
+@keyframes enter {
+  from {
     opacity: 0;
     transform: translateY(8px);
   }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
-@keyframes float {
-  0%,
-  100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-5px);
-  }
-}
-@keyframes blink {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0;
-  }
-}
-@keyframes neon-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.75;
-  }
-}
-
-@keyframes marquee {
-  0% {
-    transform: translateX(100%);
-  }
-  100% {
+@keyframes sweep {
+  from {
     transform: translateX(-100%);
   }
-}
-
-.animate-marquee {
-  animation: marquee 20s linear infinite;
-}
-
-@keyframes progress-sweep {
-  0% {
-    left: -33%;
-  }
-  100% {
-    left: 100%;
+  to {
+    transform: translateX(300%);
   }
 }
-.animate-progress-sweep {
-  animation: progress-sweep 1.2s ease-in-out infinite;
+@keyframes ticker {
+  to {
+    transform: translateX(-50%);
+  }
 }
-.animate-poof {
-  animation: poof 0.45s ease-out forwards;
-}
-.animate-fade-in {
-  animation: fade-in 0.35s ease-out forwards;
-}
-@keyframes tumble {
-  0% {
-    transform: rotate(0deg) scale(1) translate(0, 0);
+@keyframes thud {
+  25% {
+    transform: translate(-2px, 2px);
   }
-  15% {
-    transform: rotate(-25deg) scale(0.85) translate(-4px, -6px);
-  }
-  30% {
-    transform: rotate(18deg) scale(1.12) translate(5px, -3px);
-  }
-  45% {
-    transform: rotate(-12deg) scale(0.9) translate(-3px, 4px);
-  }
-  60% {
-    transform: rotate(20deg) scale(1.08) translate(4px, -5px);
+  50% {
+    transform: translate(2px, 1px);
   }
   75% {
-    transform: rotate(-8deg) scale(0.95) translate(-2px, 2px);
-  }
-  90% {
-    transform: rotate(5deg) scale(1.02) translate(1px, -1px);
-  }
-  100% {
-    transform: rotate(0deg) scale(1) translate(0, 0);
+    transform: translate(-1px, 0);
   }
 }
-.animate-tumble {
-  animation: tumble 0.7s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
-}
-
-.animate-float {
-  animation: float 2.5s ease-in-out infinite;
-}
-.animate-blink {
-  animation: blink 1s step-end infinite;
-}
-.animate-neon {
-  animation: neon-pulse 2s ease-in-out infinite;
-}
-
-@keyframes screenshake {
-  0%,
-  100% {
-    transform: translate(0, 0) rotate(0deg);
-  }
-  10% {
-    transform: translate(-3px, -2px) rotate(-1deg);
-  }
-  20% {
-    transform: translate(3px, 2px) rotate(1deg);
-  }
-  30% {
-    transform: translate(-3px, 2px) rotate(0deg);
-  }
-  40% {
-    transform: translate(3px, -2px) rotate(1deg);
-  }
+@keyframes bulb {
   50% {
-    transform: translate(-2px, 3px) rotate(-1deg);
-  }
-  60% {
-    transform: translate(2px, 3px) rotate(0deg);
-  }
-  70% {
-    transform: translate(-2px, -2px) rotate(-1deg);
-  }
-  80% {
-    transform: translate(3px, 2px) rotate(1deg);
-  }
-  90% {
-    transform: translate(-1px, -1px) rotate(0deg);
+    opacity: 0.25;
   }
 }
 
-@keyframes sway {
-  0%,
-  100% {
-    transform: translateX(-50%) rotate(-4deg) translateY(0px);
-    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+/* The pixel font is one em wide per letter, so its headings stay small */
+@utility pixel-h1 {
+  font-family: var(--font-pixel, ui-monospace), monospace;
+  font-size: 1.25rem;
+  line-height: 1.6;
+  color: var(--title);
+  overflow-wrap: anywhere;
+  @variant sm {
+    font-size: 1.5rem;
   }
-  30% {
-    transform: translateX(-50%) rotate(-4.5deg) translateY(2px);
-    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
-  }
-  50% {
-    transform: translateX(-50%) rotate(4deg) translateY(0px);
-    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
-  }
-  80% {
-    transform: translateX(-50%) rotate(4.5deg) translateY(2px);
-    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+}
+@utility pixel-h2 {
+  font-family: var(--font-pixel, ui-monospace), monospace;
+  font-size: 0.875rem;
+  line-height: 1.7;
+  color: var(--title);
+  overflow-wrap: anywhere;
+  @variant sm {
+    font-size: 1rem;
   }
 }
 
-@keyframes claw-finger-pulse {
-  0%, 100% { filter: brightness(1); }
-  50% { filter: brightness(1.5) drop-shadow(0 0 3px rgba(255,255,255,0.6)); }
-}
-
-@keyframes bounce-in {
-  0% {
-    transform: scale(0.5) translateY(20px);
-    opacity: 0;
-  }
-  60% {
-    transform: scale(1.1) translateY(-4px);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(1) translateY(0);
-    opacity: 1;
+/* A chunky button: light on the top left, dark on the bottom right */
+@utility bevel {
+  border-style: solid;
+  border-width: 2px 4px 4px 2px;
+  border-color: rgb(255 255 255 / 0.35) rgb(0 0 0 / 0.35) rgb(0 0 0 / 0.35)
+    rgb(255 255 255 / 0.35);
+  &:active:not(:disabled, [aria-disabled="true"]) {
+    border-width: 4px 2px 2px 4px;
+    border-color: rgb(0 0 0 / 0.35) rgb(255 255 255 / 0.25)
+      rgb(255 255 255 / 0.25) rgb(0 0 0 / 0.35);
   }
 }
 
-@keyframes typing {
-  from {
-    width: 0;
+@layer base {
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--font-body, ui-sans-serif), system-ui, sans-serif;
   }
-  to {
-    width: 100%;
+  button:not(:disabled) {
+    cursor: pointer;
   }
-}
-
-@keyframes cursor-blink {
-  0%,
-  100% {
-    border-right-color: transparent;
-  }
-  50% {
-    border-right-color: currentColor;
+  :focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
   }
 }
 
-.animate-screenshake {
-  animation: screenshake 0.5s ease-out;
-}
-.animate-sway {
-  animation: sway 2.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
-  transform-origin: top center;
-}
-
-.animate-claw-idle {
-  animation: claw-finger-pulse 1.8s ease-in-out infinite;
-}
-.animate-bounce-in {
-  animation: bounce-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+.page-pattern {
+  image-rendering: pixelated;
+  background-image:
+    var(--tile), linear-gradient(var(--page-top), var(--page) 40rem);
+  background-size:
+    288px 288px,
+    100% 100%;
 }
 
-/* ===== ARCADE POLISH ANIMATIONS ===== */
-@keyframes coin-bounce {
-  0%,
-  100% {
-    transform: translateY(0) scaleY(1);
-  }
-  30% {
-    transform: translateY(-6px) scaleY(0.9);
-  }
-  60% {
-    transform: translateY(0) scaleY(1.1);
-  }
-  80% {
-    transform: translateY(-2px) scaleY(0.95);
-  }
-}
-.animate-coin {
-  animation: coin-bounce 1.2s ease-in-out infinite;
+/* Pixel scenes, drawn by scripts/draw-scenes.py */
+.scene {
+  image-rendering: pixelated;
+  background: var(--scene) center / cover;
 }
 
-@keyframes glow-pulse {
-  0%,
-  100% {
-    opacity: 1;
-    filter: brightness(1);
-  }
-  50% {
-    opacity: 0.85;
-    filter: brightness(1.3);
-  }
+/* The machine's inside. Children are placed in cqw, see lib/claw-geometry.ts */
+.claw-stage {
+  container-type: inline-size;
+  aspect-ratio: 1;
 }
-.animate-glow-pulse {
-  animation: glow-pulse 1.8s ease-in-out infinite;
-}
-
-@keyframes slot-reveal {
-  0% {
-    transform: translateY(40px) scale(0.8);
-    opacity: 0;
-  }
-  60% {
-    transform: translateY(-8px) scale(1.05);
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(0) scale(1);
-    opacity: 1;
-  }
-}
-.animate-slot-reveal {
-  animation: slot-reveal 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+/* Tube screen: scanlines and darker corners */
+.claw-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(transparent 0 2px, rgb(0 0 0 / 0.05) 2px 4px),
+    radial-gradient(ellipse at center, transparent 65%, rgb(0 0 0 / 0.28));
 }
 
-@keyframes modal-backdrop-fade {
-  from {
-    opacity: 0;
+/* Steps still happen in order, they just stop sliding around */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
   }
-  to {
-    opacity: 1;
+  .animate-ticker {
+    animation: none !important;
   }
-}
-.animate-modal-backdrop-fade {
-  animation: modal-backdrop-fade 0.15s ease-out forwards;
-}
-
-@keyframes modal-pop {
-  0% {
-    transform: scale(0.85);
-    opacity: 0;
-  }
-  60% {
-    transform: scale(1.03);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-.animate-modal-pop {
-  animation: modal-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-}
-
-@keyframes fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-.animate-fade-up {
-  animation: fade-up 0.3s ease-out both;
-}
-
-@keyframes chute-drop {
-  0% {
-    transform: translateY(-30px) scale(0.4);
-    opacity: 0;
-  }
-  40% {
-    transform: translateY(0px) scale(1.15);
-    opacity: 1;
-  }
-  65% {
-    transform: translateY(-5px) scale(0.9);
-    opacity: 1;
-  }
-  85% {
-    transform: translateY(3px) scale(1.05);
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(0) scale(1);
-    opacity: 1;
-  }
-}
-.animate-chute-drop {
-  animation: chute-drop 0.75s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-}
-
-@keyframes chute-exit {
-  0% {
-    transform: translateY(0) scale(1);
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(60px) scale(0.7);
-    opacity: 0;
-  }
-}
-.animate-chute-exit {
-  animation: chute-exit 0.4s ease-in forwards;
 }

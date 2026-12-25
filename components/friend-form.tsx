@@ -5,10 +5,32 @@ import { useRouter } from "next/navigation";
 import { createFriend, updateFriend } from "@/lib/actions/friend";
 import { saveProfileToLocalStorage } from "@/components/recent-profiles";
 import { ThemePicker } from "@/components/theme-picker";
-import { PixelButton } from "@/components/ui/pixel-button";
+import { Button } from "@/components/ui/button";
+import { X } from "lucide-react";
 import type { ThemeKey } from "@/lib/themes";
 import { CURRENCIES } from "@/lib/currency";
 import type { CurrencyCode } from "@/lib/currency";
+
+const FIELD =
+  "w-full min-w-0 rounded-lg border border-line bg-field px-4 py-3 text-base text-ink placeholder:text-ink-3 disabled:opacity-60";
+
+const toNumber = (value: FormDataEntryValue | null) =>
+  value ? Number(value) : null;
+
+function FieldError({
+  errors,
+  className = "mt-2",
+}: {
+  errors?: string[];
+  className?: string;
+}) {
+  if (!errors?.length) return null;
+  return (
+    <p role="alert" className={`${className} text-sm font-medium text-danger`}>
+      {errors[0]}
+    </p>
+  );
+}
 
 function TagInput({
   label,
@@ -27,40 +49,42 @@ function TagInput({
 }) {
   const [input, setInput] = useState("");
   const inputId = useId();
+  const commit = () => {
+    const tag = input.trim();
+    // Skip duplicates so each tag can identify its own chip
+    if (tag && !tags.includes(tag)) onAdd(tag);
+    setInput("");
+  };
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if ((e.key === "Enter" || e.key === ",") && input.trim()) {
       e.preventDefault();
-      // Skip duplicates so each tag can key its own chip
-      if (!tags.includes(input.trim())) onAdd(input.trim());
-      setInput("");
+      commit();
     }
   };
   return (
     <div>
-      <label
-        htmlFor={inputId}
-        className="mb-1 block font-pixel text-[9px] uppercase tracking-wider text-gray-400"
-      >
+      <label htmlFor={inputId} className="mb-2 block font-semibold">
         {label}
       </label>
       <div
-        className={`flex flex-wrap gap-2 rounded-lg border border-gray-700 bg-gray-800 p-2 focus-within:border-yellow-400 ${
-          disabled ? "opacity-50" : ""
+        className={`flex flex-wrap gap-2 rounded-lg border border-line bg-field p-2 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-ink ${
+          disabled ? "opacity-60" : ""
         }`}
       >
         {tags.map((tag, i) => (
           <span
             key={tag}
-            className="flex items-center gap-1 rounded bg-gray-700 px-2 py-1 font-body text-xs text-white"
+            className="flex min-h-9 items-center rounded-md bg-page pl-3 text-ink last:pr-3 has-[button]:pr-0"
           >
             {tag}
             {!disabled && (
               <button
                 type="button"
                 onClick={() => onRemove(i)}
-                className="ml-1 text-gray-400 hover:text-white"
+                aria-label={`Remove ${tag}`}
+                className="flex h-9 w-9 items-center justify-center text-ink-3 hover:text-ink"
               >
-                ×
+                <X aria-hidden size={16} />
               </button>
             )}
           </span>
@@ -72,13 +96,17 @@ function TagInput({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
+            // Keep a word that was typed but never confirmed with Enter
+            onBlur={commit}
             placeholder={tags.length === 0 ? placeholder : ""}
-            className="min-w-[120px] flex-1 bg-transparent font-body text-base text-white placeholder:text-gray-500 outline-none"
+            className="min-h-9 min-w-32 flex-1 bg-transparent px-2 text-base text-ink outline-none placeholder:text-ink-3"
           />
         )}
       </div>
-      <p className="mt-1 font-body text-[10px] text-gray-500">
-        {disabled ? "Locked - see note above" : "Press Enter or comma to add"}
+      <p className="mt-2 text-sm text-ink-3">
+        {disabled
+          ? "Locked, see the note above"
+          : "Press Enter or comma after each one"}
       </p>
     </div>
   );
@@ -133,6 +161,7 @@ export function FriendForm({
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setFormError(null);
+    setErrors({});
     const formData = new FormData(e.currentTarget);
 
     const data = {
@@ -140,13 +169,16 @@ export function FriendForm({
       interests,
       hobbies,
       dislikes,
-      budgetMin: formData.get("budgetMin")
-        ? Number(formData.get("budgetMin"))
-        : null,
-      budgetMax: formData.get("budgetMax")
-        ? Number(formData.get("budgetMax"))
-        : null,
-      notes: (formData.get("notes") as string) || null,
+      // Locked inputs are disabled, and those are missing from FormData
+      budgetMin: locked
+        ? (initialData?.budgetMin ?? null)
+        : toNumber(formData.get("budgetMin")),
+      budgetMax: locked
+        ? (initialData?.budgetMax ?? null)
+        : toNumber(formData.get("budgetMax")),
+      notes: locked
+        ? (initialData?.notes ?? null)
+        : (formData.get("notes") as string) || null,
       theme,
       currency,
       validUntil: validUntil || null,
@@ -191,13 +223,13 @@ export function FriendForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit} className="space-y-7">
       <div aria-hidden="true" style={{ position: "absolute", left: "-9999px" }}>
         <input name="_honeypot" type="text" tabIndex={-1} autoComplete="off" />
       </div>
 
       {locked && (
-        <div className="rounded-lg border border-yellow-400/40 bg-yellow-400/10 px-4 py-3 font-body text-xs text-yellow-200">
+        <div className="rounded-xl border border-accent bg-surface p-4 text-ink-2">
           Your friend already started playing, so interests, hobbies, dislikes,
           budget, currency, and notes are locked to keep their remaining draws
           from a different prize pool. You can still update the name, theme, or
@@ -206,36 +238,32 @@ export function FriendForm({
       )}
 
       {formError && (
-        <div className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 font-body text-xs text-red-400">
+        <div
+          role="alert"
+          className="rounded-xl border border-danger bg-surface p-4 font-medium text-danger"
+        >
           {formError}
         </div>
       )}
 
       <div>
-        <label
-          htmlFor="friend-name"
-          className="mb-1 block font-pixel text-[9px] uppercase tracking-wider text-gray-400"
-        >
+        <label htmlFor="friend-name" className="mb-2 block font-semibold">
           Friend&apos;s Name
         </label>
         <input
           id="friend-name"
           name="name"
           type="text"
-          placeholder="e.g. Sarah"
+          placeholder="Sarah"
           defaultValue={initialData?.name ?? ""}
-          className="w-full rounded-lg border border-gray-700 bg-gray-800 px-4 py-3 font-body text-base text-white placeholder:text-gray-500 outline-none focus:border-yellow-400"
+          className={FIELD}
         />
-        {errors.name && (
-          <p className="mt-1 font-body text-xs text-red-500">
-            {errors.name[0]}
-          </p>
-        )}
+        <FieldError errors={errors.name} />
       </div>
 
       <TagInput
-        label="Interests ✦"
-        placeholder="e.g. gaming, cooking, music..."
+        label="Interests"
+        placeholder="gaming, cooking, ceramics"
         tags={interests}
         onAdd={(t) => setInterests((prev) => [...prev, t])}
         onRemove={(i) =>
@@ -243,15 +271,11 @@ export function FriendForm({
         }
         disabled={locked}
       />
-      {errors.interests && (
-        <p className="-mt-4 font-body text-xs text-red-500">
-          {errors.interests[0]}
-        </p>
-      )}
+      <FieldError errors={errors.interests} className="-mt-4" />
 
       <TagInput
         label="Hobbies"
-        placeholder="e.g. hiking, reading, coffee..."
+        placeholder="hiking, reading, film photography"
         tags={hobbies}
         onAdd={(t) => setHobbies((prev) => [...prev, t])}
         onRemove={(i) =>
@@ -259,10 +283,11 @@ export function FriendForm({
         }
         disabled={locked}
       />
+      <FieldError errors={errors.hobbies} className="-mt-4" />
 
       <TagInput
-        label="Dislikes (helps AI avoid bad gifts)"
-        placeholder="e.g. spicy food, loud music..."
+        label="Dislikes"
+        placeholder="scented candles, spicy food"
         tags={dislikes}
         onAdd={(t) => setDislikes((prev) => [...prev, t])}
         onRemove={(i) =>
@@ -270,12 +295,10 @@ export function FriendForm({
         }
         disabled={locked}
       />
+      <FieldError errors={errors.dislikes} className="-mt-4" />
 
       <div>
-        <p
-          id="budget-currency-label"
-          className="mb-2 block font-pixel text-[9px] uppercase tracking-wider text-gray-400"
-        >
+        <p id="budget-currency-label" className="mb-2 font-semibold">
           Budget Currency
         </p>
         <div
@@ -289,10 +312,11 @@ export function FriendForm({
               type="button"
               disabled={locked}
               onClick={() => setCurrency(code)}
-              className={`rounded px-3 py-1.5 font-pixel text-[8px] transition-all border disabled:cursor-not-allowed disabled:opacity-50 ${
+              aria-pressed={currency === code}
+              className={`min-h-11 rounded-lg border px-4 disabled:cursor-not-allowed disabled:opacity-60 ${
                 currency === code
-                  ? "bg-yellow-400 border-yellow-400 text-gray-900"
-                  : "bg-gray-800 border-gray-700 text-gray-400 hover:border-gray-500"
+                  ? "border-accent bg-accent font-medium text-accent-ink"
+                  : "border-line bg-field text-ink-2 hover:border-ink-3"
               }`}
             >
               {CURRENCIES[code].symbol} {code}
@@ -302,10 +326,7 @@ export function FriendForm({
       </div>
 
       <div>
-        <label
-          htmlFor="budget-min"
-          className="mb-1 block font-pixel text-[9px] uppercase tracking-wider text-gray-400"
-        >
+        <label htmlFor="budget-min" className="mb-2 block font-semibold">
           Budget ({currency})
         </label>
         <div className="flex items-center gap-3">
@@ -313,100 +334,92 @@ export function FriendForm({
             id="budget-min"
             name="budgetMin"
             type="number"
-            placeholder="Min e.g. 100000"
-            min={0}
+            placeholder="From"
+            min={1}
             max={100000000}
             defaultValue={initialData?.budgetMin ?? ""}
             disabled={locked}
-            className="w-full rounded-lg border border-gray-700 bg-gray-800 px-4 py-3 font-body text-base text-white placeholder:text-gray-500 outline-none focus:border-yellow-400 disabled:opacity-50"
+            className={FIELD}
           />
-          <span className="font-body text-gray-500">-</span>
+          <span className="text-ink-3">to</span>
           <input
             name="budgetMax"
             aria-label={`Maximum budget (${currency})`}
             type="number"
-            placeholder="Max e.g. 500000"
-            min={0}
+            placeholder="To"
+            min={1}
             max={100000000}
             defaultValue={initialData?.budgetMax ?? ""}
             disabled={locked}
-            className="w-full rounded-lg border border-gray-700 bg-gray-800 px-4 py-3 font-body text-base text-white placeholder:text-gray-500 outline-none focus:border-yellow-400 disabled:opacity-50"
+            className={FIELD}
           />
         </div>
+        <FieldError errors={errors.budgetMin ?? errors.budgetMax} />
       </div>
 
       <div>
-        <label
-          htmlFor="friend-notes"
-          className="mb-1 block font-pixel text-[9px] uppercase tracking-wider text-gray-400"
-        >
+        <label htmlFor="friend-notes" className="mb-2 block font-semibold">
           Extra Notes
         </label>
         <textarea
           id="friend-notes"
           name="notes"
           rows={3}
-          placeholder="e.g. She just got promoted, loves vintage aesthetic..."
+          maxLength={500}
+          placeholder="Just moved into a new flat, loves old cameras"
           defaultValue={initialData?.notes ?? ""}
           disabled={locked}
           aria-describedby="friend-notes-hint"
-          className="w-full rounded-lg border border-gray-700 bg-gray-800 px-4 py-3 font-body text-base text-white placeholder:text-gray-500 outline-none focus:border-yellow-400 disabled:opacity-50"
+          className={FIELD}
         />
-        <p
-          id="friend-notes-hint"
-          className="mt-1 font-body text-xs text-gray-500"
-        >
+        <p id="friend-notes-hint" className="mt-2 text-sm text-ink-3">
           Notes are sent to Google&apos;s AI to write gift ideas. Don&apos;t
           include sensitive details such as health, address or contact info.
         </p>
+        <FieldError errors={errors.notes} />
       </div>
 
       <div>
-        <label
-          htmlFor="link-deadline"
-          className="mb-1 block font-pixel text-[9px] uppercase tracking-wider text-gray-400"
-        >
+        <label htmlFor="link-deadline" className="mb-2 block font-semibold">
           Link Deadline{" "}
-          <span className="normal-case font-body text-gray-500">
-            (optional)
-          </span>
+          <span className="font-normal text-ink-3">(optional)</span>
         </label>
         <input
           id="link-deadline"
           type="date"
           value={validUntil}
           onChange={(e) => setValidUntil(e.target.value)}
-          min={new Date().toISOString().split("T")[0]}
-          className="w-full rounded-lg border border-gray-700 bg-gray-800 px-4 py-3 font-body text-base text-white outline-none focus:border-yellow-400"
+          // An edit may keep a deadline that has passed
+          min={isEditMode ? undefined : new Date().toISOString().split("T")[0]}
+          className={FIELD}
         />
-        <p className="mt-1 font-body text-[10px] text-gray-500">
-          After this date the link will be locked, set it for when you plan to
-          buy the gift
+        <p className="mt-2 text-sm text-ink-3">
+          Your friend can play until the end of this day. Pick one before you go
+          shopping
         </p>
+        <FieldError errors={errors.validUntil} />
       </div>
 
       <ThemePicker value={theme} onChange={setTheme} />
 
-      <PixelButton
-        type="submit"
-        disabled={isPending}
-        className="w-full bg-gray-900 text-white hover:bg-gray-700"
-      >
+      <Button type="submit" disabled={isPending} className="min-h-14 w-full">
         {isPending
-          ? "SAVING..."
+          ? "Saving"
           : isEditMode
-            ? "✦ SAVE & REGENERATE GIFTS"
-            : "FIND GIFTS ✦"}
-      </PixelButton>
+            ? locked
+              ? "Save"
+              : "Save & regenerate gifts"
+            : "Fill the machine"}
+      </Button>
 
       {isEditMode && (
-        <button
-          type="button"
+        <Button
+          variant="quiet"
           onClick={() => router.push(`/friends/${friendId}`)}
-          className="w-full cursor-pointer font-body text-sm text-gray-400 hover:text-gray-600"
+          className="w-full"
         >
-          ← Cancel
-        </button>
+          Cancel
+        </Button>
       )}
     </form>
   );

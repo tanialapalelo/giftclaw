@@ -65,7 +65,8 @@ restore. See [backup.md](backup.md) and [restore.md](restore.md).
    can be reused. Mitigations: random identifiers, no referrer, no indexing, and
    ids masked in the access log. The owner can delete the profile from its page, which
    kills both links; there is no way to revoke just one.
-2. **The receiver can read the gifts in the page source** (open decision D2).
+2. **The receiver can guess from the emojis.** Their browser gets an emoji and a
+   clue for every box, but not its name, reason or price (decision D2, option a).
 3. **Interests, hobbies, dislikes and free-text notes go to Google's Gemini API** (open decision D5). The friend's name is stripped, but notes can still identify someone, and on the free tier Google may use prompts to improve its products. The notes field warns people about this.
 4. **No automatic deletion by default** (open decision D7). Owners can delete a
    profile with the delete button. Deleted data also remains in backups until they expire.
@@ -82,10 +83,11 @@ restore. See [backup.md](backup.md) and [restore.md](restore.md).
    If Redis is down, limits fall back to per-process counters (the health check
    then reports `degraded`) and are weaker. A spread-out flood can use up the
    hourly AI ceiling, which makes the AI feature unavailable to everyone until it
-   resets. Cloudflare rate limiting or a bot challenge on the AI actions would
-   help and is not configured.
-8. **AI output is not strictly validated.** A malformed model answer can render
-   oddly or fail the request; it cannot run code.
+   resets. A Cloudflare rate limiting rule helps; the values are in
+   [dns-cloudflare.md](dns-cloudflare.md), section 6.
+8. **AI output is checked for shape, not for sense.** Broken, repeated or missing
+   gifts are refused and never stored (`parseGifts` in `lib/gemini.ts`), but the
+   model can still suggest something odd or overpriced. It cannot run code.
 9. **One server, one copy of the data.** Up to a day of data can be lost to a
    disk failure (nightly backups), recovery is manual, there is no failover, and
    nothing alerts you when a backup fails. Run the restore drill monthly and look

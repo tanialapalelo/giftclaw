@@ -5,26 +5,43 @@ import { isValidUUID } from "@/lib/utils";
 const sanitizedString = (max: number) =>
   z
     .string()
-    .max(max)
+    .max(max, `Keep it under ${max} characters`)
     .transform((s) => s.trim().replace(/<[^>]*>/g, ""));
 
 const sanitizedTag = sanitizedString(50);
+
+// Tags that were only spaces or markup are dropped, not kept as empty strings
+const tagList = z
+  .array(sanitizedTag)
+  .transform((tags) => tags.filter((tag) => tag !== ""));
+
+const budget = z
+  .number()
+  .int("Use a whole number")
+  .positive("The budget has to be more than 0")
+  .max(100_000_000, "That budget is too high");
 
 export const friendSchema = z
   .object({
     name: sanitizedString(50).pipe(z.string().min(1, "Name is required")),
 
-    interests: z
-      .array(sanitizedTag)
-      .min(1, "Add at least one interest")
-      .max(10, "Maximum 10 interests"),
+    interests: tagList.pipe(
+      z
+        .array(z.string())
+        .min(1, "Add at least one interest")
+        .max(10, "Maximum 10 interests")
+    ),
 
-    hobbies: z.array(sanitizedTag).max(10, "Maximum 10 hobbies").default([]),
+    hobbies: tagList
+      .pipe(z.array(z.string()).max(10, "Maximum 10 hobbies"))
+      .default([]),
 
-    dislikes: z.array(sanitizedTag).max(10, "Maximum 10 dislikes").default([]),
+    dislikes: tagList
+      .pipe(z.array(z.string()).max(10, "Maximum 10 dislikes"))
+      .default([]),
 
-    budgetMin: z.number().int().positive().max(100_000_000).nullish(),
-    budgetMax: z.number().int().positive().max(100_000_000).nullish(),
+    budgetMin: budget.nullish(),
+    budgetMax: budget.nullish(),
 
     notes: sanitizedString(500).nullish(),
 
@@ -77,6 +94,8 @@ export const saveGameResultSchema = z
     shareToken: uuidString,
     sessionId: uuidString,
     targetIndex: z.number().int().min(0),
+    // Which gift set the index belongs to, see giftSetVersion()
+    giftsVersion: z.string().max(64),
   })
   .strict();
 

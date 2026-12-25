@@ -2,12 +2,12 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getFriendByShareToken } from "@/lib/actions/friend";
 import { getGiftSuggestionsByShareToken } from "@/lib/actions/gift";
-import { getGameResultsForFriend } from "@/lib/actions/game";
-import { THEMES } from "@/lib/themes";
-import type { ThemeKey } from "@/lib/themes";
-import { PixelLayout } from "@/components/pixel-layout";
+import { getPicksForReceiver } from "@/lib/actions/game";
+import { toThemeKey } from "@/lib/themes";
+import { formatDeadline } from "@/lib/format-date";
+import { SiteHeader, ThemedPage } from "@/components/themed-page";
+import { Notice } from "@/components/ui/notice";
 import { isValidUUID } from "@/lib/utils";
-import type { GiftSuggestion } from "@/types";
 import { PlayClient } from "@/components/play-client";
 import { MAX_ATTEMPTS } from "@/lib/constants";
 import { isLinkExpired } from "@/lib/link-expiry";
@@ -23,10 +23,10 @@ export async function generateMetadata({
   if (!friend) return {};
   return {
     title: `Play for ${friend.name}`,
-    description: `Someone prepared a surprise gift for ${friend.name}. Play the claw machine to reveal it!`,
+    description: `Someone filled a claw machine with gift ideas for ${friend.name}. Three grabs, no spoilers.`,
     openGraph: {
-      title: `🎁 A gift surprise for ${friend.name}!`,
-      description: `Play the claw machine to reveal what gift was chosen for you.`,
+      title: `${friend.name}, there's a gift in here for you`,
+      description: "Play the claw machine and see what you catch.",
     },
     robots: { index: false, follow: false },
   };
@@ -44,57 +44,41 @@ export default async function PlayPage({
   const friend = await getFriendByShareToken(shareToken);
   if (!friend) notFound();
 
-  const themeKey: ThemeKey =
-    friend.theme in THEMES ? (friend.theme as ThemeKey) : "bold";
-  const theme = THEMES[themeKey];
-
+  const themeKey = toThemeKey(friend.theme);
   const validUntil = friend.validUntil ? new Date(friend.validUntil) : null;
 
   if (validUntil && isLinkExpired(validUntil)) {
     return (
-      <PixelLayout theme={theme}>
-        <div className="flex flex-col items-center justify-center min-h-[60vh] text-center space-y-4">
-          <div className="text-5xl">🔒</div>
-          <p className={`font-pixel text-xs ${theme.text.primary}`}>
-            LINK EXPIRED
-          </p>
-          <p className={`font-body text-sm ${theme.text.secondary}`}>
-            This gift link closed on{" "}
-            {validUntil.toLocaleDateString("id-ID", {
-              day: "numeric",
-              month: "long",
-              year: "numeric",
-            })}
-            .
-            <br />
-            The gift-giver has already locked in their purchase!
-          </p>
-        </div>
-      </PixelLayout>
+      <ThemedPage theme={themeKey}>
+        <SiteHeader />
+        <h1 className="pixel-h1">This machine is closed</h1>
+        <p className="mt-3 text-ink-2">
+          The link stopped working after {formatDeadline(validUntil)}. If you
+          still want a turn, ask whoever sent it to set a new date.
+        </p>
+      </ThemedPage>
     );
   }
 
-  const gameData = await getGameResultsForFriend(shareToken);
+  const gameData = await getPicksForReceiver(shareToken);
   const alreadyPlayedCount = gameData?.totalCount ?? 0;
-  const previousResults = gameData?.results ?? null;
+  const previousResults = gameData?.picks ?? null;
 
   const result = await getGiftSuggestionsByShareToken(shareToken);
 
   if ("error" in result) {
     return (
-      <PixelLayout theme={theme}>
-        <div className="rounded border border-red-200 bg-red-50 p-6 text-center space-y-2">
-          <p className="font-pixel text-[10px] text-red-600">
-            COULD NOT LOAD GIFTS
-          </p>
-          <p className="font-body text-sm text-red-500">{result.error}</p>
-        </div>
-      </PixelLayout>
+      <ThemedPage theme={themeKey}>
+        <SiteHeader />
+        <Notice title="The machine isn't ready yet">
+          {result.error} Reload the page to try again.
+        </Notice>
+      </ThemedPage>
     );
   }
 
   return (
-    <PixelLayout theme={theme}>
+    <ThemedPage theme={themeKey}>
       <PlayClient
         themeKey={themeKey}
         friend={{
@@ -102,14 +86,14 @@ export default async function PlayPage({
           interests: friend.interests,
           hobbies: friend.hobbies,
         }}
-        theme={theme}
-        gifts={result.suggestions as GiftSuggestion[]}
+        gifts={result.gifts}
+        giftsVersion={result.version}
         shareToken={shareToken}
         previousResults={previousResults}
         alreadyPlayedCount={alreadyPlayedCount}
         validUntil={validUntil?.toISOString() ?? null}
         maxAttempts={MAX_ATTEMPTS}
       />
-    </PixelLayout>
+    </ThemedPage>
   );
 }

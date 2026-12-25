@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { toThemeKey } from "@/lib/themes";
 
 interface SavedProfile {
   id: string;
@@ -42,13 +43,6 @@ export function removeProfileFromLocalStorage(id: string) {
   }
 }
 
-const THEME_EMOJI: Record<string, string> = {
-  soft: "✨",
-  bold: "⚡",
-  cute: "🧸",
-  classic: "🎪",
-};
-
 export function RecentProfiles() {
   const [profiles, setProfiles] = useState<SavedProfile[]>([]);
 
@@ -59,25 +53,26 @@ export function RecentProfiles() {
   if (profiles.length === 0) return null;
 
   return (
-    <div className="mt-12">
-      <p className="mb-4 text-center font-pixel text-[8px] tracking-widest text-gray-500">
-        YOUR RECENT PROFILES
-      </p>
-      <div className="space-y-2">
+    <section className="mt-16">
+      <h2 className="pixel-h2">Machines you made</h2>
+      <p className="mt-1 text-sm text-ink-3">Remembered in this browser only</p>
+      <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {profiles.map((p) => (
-          <Link
-            key={p.id}
-            href={`/friends/${p.id}`}
-            className="flex items-center justify-between rounded border border-white/10 bg-white/5 px-4 py-3 transition-colors hover:bg-white/10"
-          >
-            <div className="flex items-center gap-3">
-              <span className="text-lg">{THEME_EMOJI[p.theme] ?? "🎁"}</span>
-              <span className="font-body text-sm text-gray-300">{p.name}</span>
-            </div>
-            <span className="font-pixel text-[8px] text-gray-500">PLAY →</span>
-          </Link>
+          <li key={p.id}>
+            <Link
+              href={`/friends/${p.id}`}
+              data-cabinet={toThemeKey(p.theme)}
+              className="flex min-h-14 items-center gap-3 rounded-xl border border-line bg-surface px-4 text-ink hover:border-ink-3"
+            >
+              <span
+                aria-hidden
+                className="h-6 w-6 rounded border-2 border-trim bg-cab"
+              />
+              <span className="min-w-0 truncate font-medium">{p.name}</span>
+            </Link>
+          </li>
         ))}
-      </div>
-    </div>
+      </ul>
+    </section>
   );
 }

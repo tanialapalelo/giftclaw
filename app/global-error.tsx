@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 import * as Sentry from "@sentry/nextjs";
+// This page replaces the root layout, so it has to bring its own styles
+import "./globals.css";
 
 export default function GlobalError({
   error,
@@ -16,33 +18,23 @@ export default function GlobalError({
 
   return (
     <html lang="en">
-      <body className="min-h-screen bg-gray-950 flex items-center justify-center px-4">
-        <div className="text-center space-y-6">
-          <div className="space-y-1">
-            <p className="font-pixel text-4xl text-red-400">ERROR</p>
-            <p className="font-pixel text-[10px] text-red-400 tracking-widest">
-              CRITICAL FAILURE
-            </p>
-          </div>
-
-          <div className="border border-red-400/20 bg-red-400/5 rounded p-6 max-w-xs mx-auto">
-            <p className="font-body text-sm text-gray-400 mt-2">
-              An unexpected error occurred.
-            </p>
-            {error.digest && (
-              <p className="font-pixel text-[7px] text-gray-600 mt-2">
-                ID: {error.digest}
-              </p>
-            )}
-          </div>
-
+      <body>
+        <main className="mx-auto max-w-xl px-4 py-16">
+          <h1 className="pixel-h1">The machine is down</h1>
+          <p className="mt-3 text-ink-2">
+            An unexpected error occurred. Trying again usually fixes it.
+          </p>
+          {error.digest && (
+            <p className="mt-3 text-sm text-ink-3">ID: {error.digest}</p>
+          )}
           <button
+            type="button"
             onClick={reset}
-            className="font-pixel text-[10px] bg-yellow-400 text-gray-900 px-8 py-3 border-b-4 border-r-4 border-yellow-600 border-t-2 border-l-2 border-yellow-200 active:translate-y-[2px] transition-all hover:bg-yellow-300"
+            className="bevel mt-8 min-h-12 bg-accent px-5 font-semibold text-accent-ink"
           >
-            ↻ TRY AGAIN
+            Try again
           </button>
-        </div>
+        </main>
       </body>
     </html>
   );
