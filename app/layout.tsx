@@ -1,18 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import { Figtree, Lilita_One } from "next/font/google";
+import { Inter, Press_Start_2P } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 
-const signFont = Lilita_One({
+const pixelFont = Press_Start_2P({
   weight: "400",
   subsets: ["latin", "latin-ext"],
-  variable: "--font-sign",
+  variable: "--font-pixel",
 });
 
-const textFont = Figtree({
+const bodyFont = Inter({
   subsets: ["latin", "latin-ext"],
-  variable: "--font-text",
+  variable: "--font-body",
 });
 
 // Inlined at build time (the Docker image is built with the real domain).
@@ -53,7 +53,7 @@ export const metadata: Metadata = {
         url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: "A red claw machine holding a wrapped gift",
+        alt: "An arcade claw machine holding a wrapped gift",
       },
     ],
   },
@@ -85,7 +85,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#e6eef0",
+  themeColor: "#030712",
 };
 
 export default function RootLayout({
@@ -94,7 +94,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${signFont.variable} ${textFont.variable}`}>
+    <html lang="en" className={`${pixelFont.variable} ${bodyFont.variable}`}>
       <body className="antialiased">
         <main>{children}</main>
         {VERCEL_ANALYTICS && <Analytics />}

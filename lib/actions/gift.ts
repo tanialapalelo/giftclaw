@@ -194,7 +194,7 @@ export async function saveGameResult(input: SaveGameResultInput) {
   // only a hint for our own call site; the schema is the real gate.
   const parsed = saveGameResultSchema.safeParse(input);
   if (!parsed.success) return { error: "Invalid input" };
-  const { shareToken, sessionId, targetIndex } = parsed.data;
+  const { shareToken, sessionId, targetIndex, giftsVersion } = parsed.data;
 
   const rateLimit = await checkRateLimit("saveGameResult");
   if (!rateLimit.success) {
@@ -225,6 +225,13 @@ export async function saveGameResult(input: SaveGameResultInput) {
       });
       const suggestions = latest?.suggestions;
       if (!Array.isArray(suggestions)) return { error: "No gifts to grab" };
+
+      // The giver can still edit the profile before the first grab. The index
+      // would then point at another gift than the clue the receiver saw.
+      const current = giftSetVersion(
+        suggestions as unknown as GiftSuggestion[]
+      );
+      if (current !== giftsVersion) return { error: "Gifts changed" };
 
       const gift = suggestions[targetIndex] as unknown as
         | GiftSuggestion

@@ -2,13 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 
 const saveGameResult = vi.fn();
+const getPicksForReceiver = vi.fn();
 vi.mock("@/lib/actions/gift", () => ({
   saveGameResult: (input: unknown) => saveGameResult(input),
 }));
 vi.mock("@/lib/actions/game", () => ({
-  getPicksForReceiver: vi.fn().mockResolvedValue(null),
+  getPicksForReceiver: (token: string) => getPicksForReceiver(token),
 }));
-vi.mock("canvas-confetti", () => ({ default: vi.fn() }));
+vi.mock("canvas-confetti", () => ({
+  default: { create: () => Object.assign(vi.fn(), { reset: vi.fn() }) },
+}));
 
 import { ClawGame } from "@/components/claw-machine/claw-game";
 import type { ReceiverPick } from "@/types";
@@ -30,6 +33,7 @@ function setup(earlier = 0) {
       gifts={GIFTS.map((g, i) => ({ ...g, grabbed: i < earlier }))}
       friendName="Maya"
       shareToken="token"
+      giftsVersion="v1"
       maxAttempts={3}
       previousResults={previousResults}
     />
@@ -51,9 +55,13 @@ describe("ClawGame", () => {
     vi.useFakeTimers();
     vi.clearAllMocks();
     saveGameResult.mockResolvedValue({ success: true, grabIndex: 1 });
+    getPicksForReceiver.mockResolvedValue(null);
     // jsdom has no modal dialogs
     HTMLDialogElement.prototype.showModal = function () {
       this.open = true;
+    };
+    HTMLDialogElement.prototype.close = function () {
+      this.open = false;
     };
   });
   afterEach(() => {
@@ -86,6 +94,54 @@ describe("ClawGame", () => {
     expect(screen.getByLabelText("3 of 3 grabs left")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(screen.getByRole("button", { name: "Grab" })).toBeEnabled();
+  });
+
+  // Same link open in two tabs: the other one spent the tokens
+  it.each(["Attempt limit reached", "Link expired"])(
+    "does not offer another try after: %s",
+    async (error) => {
+      saveGameResult.mockResolvedValue({ error });
+      setup();
+      await grabAndWait();
+      expect(screen.getByText("That grab didn't count")).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Try again" })
+      ).not.toBeInTheDocument();
+      expect(screen.getByLabelText("0 of 3 grabs left")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: /see your picks/i }));
+      expect(
+        screen.queryByRole("button", { name: "Keep playing" })
+      ).not.toBeInTheDocument();
+    }
+  );
+
+  it("counts grabs the server knows about and this tab does not", async () => {
+    saveGameResult.mockResolvedValue({ error: "Gift already grabbed" });
+    getPicksForReceiver.mockResolvedValue({ totalCount: 2, picks: [] });
+    setup();
+    await grabAndWait();
+    expect(screen.getByLabelText("1 of 3 grabs left")).toBeInTheDocument();
+  });
+
+  it("asks for a reload when the giver changed the gifts", async () => {
+    saveGameResult.mockResolvedValue({ error: "Gifts changed" });
+    setup();
+    await grabAndWait();
+    expect(
+      screen.getByRole("button", { name: "Load the new gifts" })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Try again" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("does not spend a token on arrow down or a browser shortcut", () => {
+    setup();
+    fireEvent.keyDown(document.body, { code: "ArrowDown" });
+    fireEvent.keyDown(document.body, { code: "Space", ctrlKey: true });
+    expect(saveGameResult).not.toHaveBeenCalled();
+    fireEvent.keyDown(document.body, { code: "Space" });
+    expect(saveGameResult).toHaveBeenCalledTimes(1);
   });
 
   it("explains a lost connection instead of hanging", async () => {

@@ -9,7 +9,7 @@ export function PickList({ clues }: { clues: GiftClue[] }) {
           <li key={i} className="flex items-start gap-4 p-4">
             <span
               aria-hidden
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-glass text-2xl"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-field text-2xl"
             >
               {vibe.emoji}
             </span>

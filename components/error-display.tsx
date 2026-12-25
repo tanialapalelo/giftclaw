@@ -13,8 +13,8 @@ export function ErrorDisplay({
   return (
     <ThemedPage>
       <SiteHeader />
-      <h1 className="font-display text-4xl">The machine jammed</h1>
-      <p className="mt-3 text-lg text-ink-2">
+      <h1 className="pixel-h1">The machine jammed</h1>
+      <p className="mt-3 text-ink-2">
         An unexpected error occurred. Trying again usually fixes it.
       </p>
       {error.digest && (

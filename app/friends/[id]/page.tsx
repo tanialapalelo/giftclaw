@@ -53,10 +53,8 @@ export default async function FriendPage({
       <RefreshOnFocus signal={`${friend.updatedAt}:${totalPlays}`} />
       <SiteHeader />
 
-      <h1 className="font-display text-4xl break-words">
-        {friend.name}&apos;s machine
-      </h1>
-      <p className="mt-2 text-lg text-ink-2">
+      <h1 className="pixel-h1">{friend.name}&apos;s machine</h1>
+      <p className="mt-2 text-ink-2">
         {hasResults
           ? grabsLeft > 0
             ? `${totalPlays} of ${MAX_ATTEMPTS} grabs used so far.`
@@ -76,7 +74,7 @@ export default async function FriendPage({
 
       {hasResults && (
         <section className="mt-8">
-          <h2 className="mb-3 font-display text-2xl">What to buy</h2>
+          <h2 className="mb-3 pixel-h2">What to buy</h2>
           <ol className="divide-y divide-line rounded-xl border border-line bg-surface">
             {results.map((result) => (
               <GiftCard
@@ -103,9 +101,7 @@ export default async function FriendPage({
             </Notice>
           ) : (
             <Panel>
-              <h2 className="font-display text-2xl">
-                Send this to {friend.name}
-              </h2>
+              <h2 className="pixel-h2">Send this to {friend.name}</h2>
               <p className="mb-4 mt-1 text-ink-2">
                 Your budget and notes stay on this page.
                 {validUntil &&
@@ -129,7 +125,7 @@ export default async function FriendPage({
 
       <section className="mt-10">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-display text-2xl">What you told us</h2>
+          <h2 className="pixel-h2">What you told us</h2>
           <ButtonLink href={`/friends/${id}/edit`} variant="quiet">
             <Pencil aria-hidden size={16} />
             Edit

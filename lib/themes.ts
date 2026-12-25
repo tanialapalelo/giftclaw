@@ -1,10 +1,10 @@
-// The four cabinets a giver can choose from. Their colors live in
+// The four machines a giver can choose from. Their colors live in
 // app/globals.css under [data-cabinet="<name>"].
 export const THEMES = {
-  classic: { label: "Classic arcade", hint: "Red and yellow" },
-  soft: { label: "Soft and elegant", hint: "Rose and cream" },
-  cute: { label: "Cute and playful", hint: "Pink and mint" },
-  bold: { label: "Bold and cool", hint: "Blue, lights off" },
+  bold: { label: "Bold & Cool", hint: "Midnight and cyan" },
+  soft: { label: "Soft & Elegant", hint: "Rose and gold" },
+  cute: { label: "Cute & Playful", hint: "Candy pink and yellow" },
+  classic: { label: "Classic Arcade", hint: "Blue sky, red buttons" },
 } as const;
 
 export type ThemeKey = keyof typeof THEMES;

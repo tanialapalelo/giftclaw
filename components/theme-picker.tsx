@@ -12,12 +12,14 @@ export function ThemePicker({
 }) {
   return (
     <fieldset>
-      <legend className="mb-2 font-semibold">Cabinet</legend>
+      <legend className="mb-2 font-semibold">
+        Pick a vibe for their claw machine
+      </legend>
       <div className="grid grid-cols-2 gap-3">
         {(Object.keys(THEMES) as ThemeKey[]).map((theme, i) => (
           <label
             key={theme}
-            className="flex cursor-pointer items-center gap-3 rounded-xl border border-line bg-surface p-2.5 has-checked:border-ink has-checked:shadow-[inset_0_0_0_1px_var(--ink)] has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
+            className="flex cursor-pointer items-center gap-3 rounded-xl border border-line bg-surface p-2.5 has-checked:border-accent has-checked:shadow-[inset_0_0_0_1px_var(--accent)] has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
           >
             <input
               type="radio"
@@ -30,9 +32,9 @@ export function ThemePicker({
             <span
               data-cabinet={theme}
               aria-hidden
-              className="shrink-0 rounded-lg bg-cab p-1.5"
+              className="shrink-0 overflow-hidden rounded border-2 border-trim"
             >
-              <span className="flex h-12 w-12 items-end justify-center rounded bg-glass">
+              <span className="flex h-12 w-12 items-end justify-center bg-(image:--interior) pb-0.5">
                 <PrizeBox tone={i * 2} className="w-7" />
               </span>
             </span>

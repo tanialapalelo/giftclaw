@@ -12,7 +12,10 @@ export function ThemedPage({
   children: React.ReactNode;
 }) {
   return (
-    <div data-cabinet={theme} className="min-h-dvh bg-page text-ink">
+    <div
+      data-cabinet={theme}
+      className="page-pattern min-h-dvh bg-page text-ink"
+    >
       <div className={`mx-auto px-4 pb-16 ${wide ? "max-w-6xl" : "max-w-xl"}`}>
         {children}
       </div>
@@ -23,7 +26,7 @@ export function ThemedPage({
 export function SiteHeader({ children }: { children?: React.ReactNode }) {
   return (
     <header className="mb-4 flex h-16 items-center justify-between">
-      <Link href="/" className="font-display text-xl">
+      <Link href="/" className="py-3 font-display text-sm text-title">
         GiftClaw
       </Link>
       {children}

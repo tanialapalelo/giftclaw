@@ -27,9 +27,7 @@ export default async function GiftsPage({
   return (
     <ThemedPage theme={toThemeKey(friend.theme)}>
       <SiteHeader />
-      <h1 className="font-display text-4xl break-words">
-        In {friend.name}&apos;s machine
-      </h1>
+      <h1 className="pixel-h1">In {friend.name}&apos;s machine</h1>
 
       {"error" in result ? (
         <div className="mt-6">
@@ -40,7 +38,7 @@ export default async function GiftsPage({
         </div>
       ) : (
         <>
-          <p className="mt-2 text-lg text-ink-2">
+          <p className="mt-2 text-ink-2">
             {friend.name} only ever sees clues, so these are for you. Not quite
             right? Edit the profile to get a new set.
           </p>

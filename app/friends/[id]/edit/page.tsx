@@ -23,10 +23,8 @@ export default async function EditFriendPage({
   return (
     <ThemedPage>
       <SiteHeader />
-      <h1 className="font-display text-4xl break-words">
-        Edit {friend.name}&apos;s profile
-      </h1>
-      <p className="mb-8 mt-2 text-lg text-ink-2">
+      <h1 className="pixel-h1">Edit {friend.name}&apos;s profile</h1>
+      <p className="mb-8 mt-2 text-ink-2">
         Changing what they like or your budget fills the machine with new gifts.
       </p>
       <FriendForm

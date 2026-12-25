@@ -5,8 +5,8 @@ export default function NotFound() {
   return (
     <ThemedPage>
       <SiteHeader />
-      <h1 className="font-display text-4xl">Page not found</h1>
-      <p className="mb-8 mt-3 text-lg text-ink-2">
+      <h1 className="pixel-h1">Page not found</h1>
+      <p className="mb-8 mt-3 text-ink-2">
         The link may be missing a few characters, or the profile behind it was
         deleted.
       </p>

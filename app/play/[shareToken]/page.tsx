@@ -51,8 +51,8 @@ export default async function PlayPage({
     return (
       <ThemedPage theme={themeKey}>
         <SiteHeader />
-        <h1 className="font-display text-3xl">This machine is closed</h1>
-        <p className="mt-3 text-lg text-ink-2">
+        <h1 className="pixel-h1">This machine is closed</h1>
+        <p className="mt-3 text-ink-2">
           The link stopped working after {formatDeadline(validUntil)}. If you
           still want a turn, ask whoever sent it to set a new date.
         </p>

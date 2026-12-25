@@ -4,7 +4,7 @@ import { THEMES, type ThemeKey } from "@/lib/themes";
 import { PrizeBox } from "@/components/claw-machine/prize-box";
 import { HeroMachine } from "@/components/hero-machine";
 import { RecentProfiles } from "@/components/recent-profiles";
-import { SiteHeader, ThemedPage } from "@/components/themed-page";
+import { ThemedPage } from "@/components/themed-page";
 import { ButtonLink } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
@@ -46,28 +46,28 @@ export default async function HomePage() {
 
   return (
     <ThemedPage wide>
-      <SiteHeader>
-        <ButtonLink href="/friends/new" variant="secondary">
-          Make a machine
-        </ButtonLink>
-      </SiteHeader>
+      <Ticker />
 
-      <section className="grid items-center gap-12 pt-2 lg:grid-cols-2 lg:pt-6">
-        <div>
-          <h1 className="font-display text-5xl leading-[1.05] text-balance sm:text-6xl">
-            Let them grab their own gift
+      <section className="grid items-center gap-x-12 gap-y-14 pt-12 lg:grid-cols-2">
+        <div className="text-center lg:text-left">
+          <h1 className="font-display text-[2rem] leading-tight text-white sm:text-5xl sm:leading-tight">
+            GIFT <span className="text-title">CLAW</span>
           </h1>
-          <p className="mt-5 max-w-md text-lg text-ink-2">
+          <p className="mt-3 font-display text-xs leading-relaxed text-ink-2">
+            Arcade Edition
+          </p>
+          <p className="mx-auto mt-6 max-w-md text-lg text-ink-2 lg:mx-0">
             Tell us about a friend and we fill a claw machine with eight gift
             ideas. They play three rounds and only get clues. You find out what
             to buy.
           </p>
-          <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-4">
-            <ButtonLink href="/friends/new" className="px-7 text-lg">
-              Fill a machine
-            </ButtonLink>
-            <p className="text-ink-3">Free, no account</p>
-          </div>
+          <ButtonLink
+            href="/friends/new"
+            className="mt-8 min-h-14 px-8 text-sm!"
+          >
+            Find a gift
+          </ButtonLink>
+          <p className="mt-4 text-sm text-ink-3">Free, no account</p>
         </div>
         <HeroMachine />
       </section>
@@ -75,25 +75,32 @@ export default async function HomePage() {
       <RecentProfiles />
 
       <section className="mt-20">
-        <h2 className="font-display text-3xl">How it works</h2>
-        <ol className="mt-6 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+        <h2 className="pixel-h1">How to play</h2>
+        <ol className="mt-6 grid gap-3 sm:grid-cols-2">
           {STEPS.map(({ title, text }, i) => (
-            <li key={title}>
+            <li
+              key={title}
+              className="flex gap-5 rounded-lg border border-line bg-surface p-5"
+            >
               <span
                 aria-hidden
-                className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-accent-deep bg-accent font-display text-lg text-accent-ink"
+                className="font-display text-sm leading-relaxed text-title"
               >
-                {i + 1}
+                0{i + 1}
               </span>
-              <h3 className="mt-3 text-lg font-semibold">{title}</h3>
-              <p className="mt-1 text-ink-2">{text}</p>
+              <div>
+                <h3 className="font-display text-xs leading-relaxed">
+                  {title}
+                </h3>
+                <p className="mt-2 text-ink-2">{text}</p>
+              </div>
             </li>
           ))}
         </ol>
       </section>
 
       <section className="mt-20">
-        <h2 className="font-display text-3xl">Four cabinets to choose from</h2>
+        <h2 className="pixel-h1">4 themes</h2>
         <p className="mt-2 text-ink-2">
           Pick the one that suits your friend. The music changes with it.
         </p>
@@ -102,14 +109,19 @@ export default async function HomePage() {
             <li
               key={theme}
               data-cabinet={theme}
-              className="rounded-xl bg-cab p-2.5 text-cab-ink shadow-[0_5px_0_var(--cab-deep)]"
+              className="overflow-hidden rounded-lg border-4 border-trim bg-cab text-white"
             >
-              <div className="flex h-28 items-end justify-center gap-1.5 overflow-hidden rounded-md border-4 border-cab-deep bg-glass">
+              <div className="relative flex h-32 items-end justify-center gap-1.5 bg-(image:--interior) pb-2">
+                <div className="absolute inset-x-0 bottom-0 h-4 bg-floor" />
                 {[0, 1, 2].map((n) => (
-                  <PrizeBox key={n} tone={i * 2 + n} className="w-1/4" />
+                  <PrizeBox
+                    key={n}
+                    tone={i * 2 + n}
+                    className="relative w-1/4"
+                  />
                 ))}
               </div>
-              <p className="px-1 pb-1 pt-2.5 font-semibold leading-tight">
+              <p className="px-3 py-3 font-display text-[0.6875rem] leading-relaxed">
                 {THEMES[theme].label}
               </p>
             </li>
@@ -127,5 +139,27 @@ export default async function HomePage() {
         )}
       </footer>
     </ThemedPage>
+  );
+}
+
+const SIGN = ["Insert coin to play", "Three grabs each", "Clues, no spoilers"];
+
+// The LED strip above the machine. It holds two copies, so the loop has no seam
+function Ticker() {
+  const half = [...SIGN, ...SIGN];
+  return (
+    <div
+      aria-hidden
+      className="mt-4 overflow-hidden rounded-sm border-2 border-trim bg-black py-2.5"
+    >
+      <div className="flex w-max animate-ticker font-display text-[0.6875rem] uppercase text-title hover:[animation-play-state:paused]">
+        {[...half, ...half].map((text, i) => (
+          <span key={i} className="flex items-center px-6">
+            {text}
+            <span className="ml-12 h-1.5 w-1.5 bg-trim" />
+          </span>
+        ))}
+      </div>
+    </div>
   );
 }

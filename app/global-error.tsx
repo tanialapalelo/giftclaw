@@ -20,8 +20,8 @@ export default function GlobalError({
     <html lang="en">
       <body>
         <main className="mx-auto max-w-xl px-4 py-16">
-          <h1 className="font-display text-4xl">The machine is down</h1>
-          <p className="mt-3 text-lg text-ink-2">
+          <h1 className="pixel-h1">The machine is down</h1>
+          <p className="mt-3 text-ink-2">
             An unexpected error occurred. Trying again usually fixes it.
           </p>
           {error.digest && (
@@ -30,7 +30,7 @@ export default function GlobalError({
           <button
             type="button"
             onClick={reset}
-            className="mt-8 min-h-11 rounded-lg bg-accent px-5 font-semibold text-accent-ink shadow-[0_4px_0_var(--accent-deep)]"
+            className="bevel mt-8 min-h-12 bg-accent px-5 font-semibold text-accent-ink"
           >
             Try again
           </button>

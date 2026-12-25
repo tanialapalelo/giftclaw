@@ -1,17 +1,17 @@
 import Link from "next/link";
 
 const BASE =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 py-2 text-base font-semibold transition-[background-color,transform,box-shadow] duration-100 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-12 items-center justify-center gap-2 px-5 py-2 text-center transition-[background-color,filter] duration-100 disabled:cursor-not-allowed disabled:opacity-50";
+
+const PIXEL = "bevel font-display text-xs leading-relaxed uppercase";
 
 const VARIANTS = {
-  // A raised plastic button, like the ones on the cabinet
-  primary:
-    "bg-accent text-accent-ink shadow-[0_4px_0_var(--accent-deep)] active:not-disabled:translate-y-[3px] active:not-disabled:shadow-[0_1px_0_var(--accent-deep)]",
-  secondary: "border border-line bg-surface text-ink hover:bg-field",
+  primary: `${PIXEL} bg-accent text-accent-ink hover:brightness-110`,
+  secondary: `${PIXEL} bg-field text-ink hover:brightness-110`,
   quiet:
-    "text-ink-2 underline decoration-line decoration-2 underline-offset-4 hover:text-ink",
-  danger: "border border-danger text-danger hover:bg-danger/10",
-  dangerSolid: "border border-danger bg-danger text-page",
+    "font-medium text-ink-2 underline decoration-line decoration-2 underline-offset-4 hover:text-ink",
+  danger: `${PIXEL} bg-surface text-danger hover:brightness-110`,
+  dangerSolid: `${PIXEL} bg-danger text-page`,
 } as const;
 
 export type ButtonVariant = keyof typeof VARIANTS;

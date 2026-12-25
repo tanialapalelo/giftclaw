@@ -20,22 +20,19 @@ export function Claw({
         transition: "transform 300ms cubic-bezier(0.2, 0.7, 0.2, 1)",
       }}
     >
-      <polyline
-        points={[
-          [3, 3],
-          [8.6, 8.6],
-          [9.2, 15],
-          [6.4, 18.6],
-        ]
-          .map(([px, py]) => `${px! * side},${py}`)
-          .join(" ")}
-        fill="none"
-        stroke="var(--metal-deep)"
-        strokeWidth="1.7"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx={side * 8.6} cy="8.6" r="1.1" fill="var(--metal)" />
+      <g transform={`scale(${side} 1)`} fill="none" strokeLinecap="round">
+        <path
+          d="M3 3C8 5 9.8 10 8.6 15.4Q8 18.4 5.6 18"
+          stroke="var(--finger)"
+          strokeWidth="1.8"
+        />
+        <path
+          d="M4.2 3.8C8 6 9.2 10 8.4 14.4"
+          stroke="#fff"
+          strokeOpacity="0.4"
+          strokeWidth="0.5"
+        />
+      </g>
     </g>
   );
 
@@ -46,7 +43,7 @@ export function Claw({
         className="absolute left-0 top-0 z-50"
         style={{ transform: `translate(${x}cqw, 0cqw)`, transition: move }}
       >
-        <div className="h-[4cqw] w-[13cqw] -translate-x-1/2 rounded-b-[1cqw] bg-metal-deep" />
+        <div className="h-[4cqw] w-[13cqw] -translate-x-1/2 rounded-b-[1cqw] bg-rod" />
       </div>
 
       <div
@@ -60,30 +57,25 @@ export function Claw({
           aria-hidden="true"
         >
           {/* Cable: longer than the stage, which clips whatever sticks out */}
-          <rect
-            x="-0.5"
-            y="-100"
-            width="1"
-            height="101"
-            fill="var(--metal-deep)"
+          <rect x="-0.5" y="-100" width="1" height="101" fill="var(--rod)" />
+          {/* Middle prong, ends where the bow of a held box begins */}
+          <path
+            d="M0 4V8.4"
+            stroke="var(--finger)"
+            strokeWidth="1.6"
+            strokeLinecap="round"
           />
           {finger(-1)}
           {finger(1)}
-          <rect
-            x="-5"
-            y="0"
-            width="10"
-            height="5"
-            rx="1.6"
-            fill="var(--metal)"
-          />
+          <rect x="-5" y="0" width="10" height="5" rx="1.6" fill="var(--rod)" />
           <rect
             x="-5"
             y="3.4"
             width="10"
             height="1.6"
             rx="0.8"
-            fill="var(--metal-deep)"
+            fill="#000"
+            opacity="0.25"
           />
         </svg>
       </div>

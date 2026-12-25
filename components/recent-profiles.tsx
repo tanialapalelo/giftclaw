@@ -54,7 +54,7 @@ export function RecentProfiles() {
 
   return (
     <section className="mt-16">
-      <h2 className="font-display text-2xl">Machines you made</h2>
+      <h2 className="pixel-h2">Machines you made</h2>
       <p className="mt-1 text-sm text-ink-3">Remembered in this browser only</p>
       <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {profiles.map((p) => (
@@ -64,7 +64,10 @@ export function RecentProfiles() {
               data-cabinet={toThemeKey(p.theme)}
               className="flex min-h-14 items-center gap-3 rounded-xl border border-line bg-surface px-4 text-ink hover:border-ink-3"
             >
-              <span aria-hidden className="h-6 w-6 rounded bg-cab" />
+              <span
+                aria-hidden
+                className="h-6 w-6 rounded border-2 border-trim bg-cab"
+              />
               <span className="min-w-0 truncate font-medium">{p.name}</span>
             </Link>
           </li>

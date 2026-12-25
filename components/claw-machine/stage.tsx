@@ -29,7 +29,7 @@ export function Stage({
     phase === "grabbing" || phase === "lifting" || phase === "carrying";
 
   return (
-    <div className="claw-stage relative isolate w-full overflow-hidden bg-glass">
+    <div className="claw-stage relative isolate w-full overflow-hidden">
       <div
         className="absolute inset-x-0 bottom-0 bg-floor"
         style={{ top: `${FLOOR_Y - 3}%` }}
@@ -65,26 +65,29 @@ export function Stage({
       <Claw x={claw.x} y={claw.y} open={!gripping} move={move} />
 
       {/* Rail */}
-      <div className="absolute inset-x-0 top-0 z-[45] h-[2.4cqw] bg-metal" />
+      <div className="absolute inset-x-0 top-0 z-[45] h-[2.4cqw] bg-rail" />
 
-      {/* Chute: a glass divider, and the panel a dropped prize falls behind */}
+      {/* Glass reflection along the top */}
+      <div className="absolute inset-x-[5cqw] top-0 z-[46] h-[9cqw] rounded-b-full bg-white/10" />
+
+      {/* Chute: a shaded shaft, its divider, and the panel a dropped prize falls behind */}
       <div
-        className="absolute bottom-0 z-[25] w-[0.8cqw] bg-metal/50"
-        style={{ left: `${CHUTE_W}cqw`, top: "38%" }}
+        className="absolute bottom-0 z-[25] w-[0.8cqw] bg-rail"
+        style={{ left: `${CHUTE_W}cqw`, top: 0 }}
+      />
+      <div
+        className="absolute inset-y-0 left-0 bg-black/35"
+        style={{ width: `${CHUTE_W}cqw` }}
       />
       <div
         className="absolute bottom-0 left-0 z-[60] flex items-center justify-center bg-cab"
         style={{ width: `${CHUTE_W + 0.8}cqw`, top: `${CHUTE_LIP_Y}%` }}
       >
-        <div className="absolute inset-x-0 top-0 h-[1.6cqw] bg-cab-deep" />
+        <div className="absolute inset-x-0 top-0 h-[1.6cqw] bg-trim" />
         <svg viewBox="0 0 24 24" className="w-[8cqw]" aria-hidden="true">
           <path
-            d="M12 4v13M6 12l6 6 6-6"
-            fill="none"
-            stroke="var(--accent)"
-            strokeWidth="3.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+            d="M10 3h4v9h5v3h-3v3h-3v3h-2v-3H8v-3H5v-3h5Z"
+            fill="var(--trim)"
           />
         </svg>
       </div>

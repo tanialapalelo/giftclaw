@@ -4,18 +4,34 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { GrabHistory } from "@/components/grab-history";
 import { Button } from "@/components/ui/button";
 import { useClawMachine } from "@/hooks/use-claw-machine";
+import { getPicksForReceiver } from "@/lib/actions/game";
 import { saveGameResult } from "@/lib/actions/gift";
 import type { ReceiverGift, ReceiverPick } from "@/types";
 import { Cabinet } from "./cabinet";
 import { RevealDialog } from "./reveal-dialog";
 
-type SaveOutcome = { ok: true } | { ok: false; message: string };
+type SaveOutcome =
+  | { ok: true }
+  | { ok: false; message: string; reload?: boolean };
 
 const NETWORK_ERROR = "We couldn't save it. Check your connection.";
+
+// Answers from saveGameResult that no further try can change
+const FINAL_ERRORS: Record<string, string> = {
+  "Attempt limit reached":
+    "All your grabs were already used, maybe in another tab.",
+  "Link expired": "The link closed while you were playing.",
+};
+
+// The gifts on screen are no longer the ones in the machine
+const RELOAD_ERRORS = ["Gifts changed", "No gifts to grab", "Invalid gift"];
+
+const focusOnMount = (el: HTMLElement | null) => el?.focus();
 
 export function ClawGame({
   gifts,
   friendName,
+  giftsVersion,
   shareToken,
   maxAttempts,
   previousResults = [],
@@ -23,6 +39,7 @@ export function ClawGame({
 }: {
   gifts: ReceiverGift[];
   friendName: string;
+  giftsVersion: string;
   shareToken: string;
   maxAttempts: number;
   previousResults?: ReceiverPick[];
@@ -36,6 +53,9 @@ export function ClawGame({
   const [caught, setCaught] = useState<number[]>([]);
   const [unavailable, setUnavailable] = useState<number[]>([]);
   const [outcome, setOutcome] = useState<SaveOutcome | null>(null);
+  // Grabs the server has on record; another tab may have made some of them
+  const [recorded, setRecorded] = useState(0);
+  const [ended, setEnded] = useState(false);
   const [showPicks, setShowPicks] = useState(false);
   const savingRef = useRef<Promise<SaveOutcome> | null>(null);
 
@@ -64,8 +84,8 @@ export function ClawGame({
   );
   const { phase, move, drop, reset } = machine;
 
-  const used = previousResults.length + caught.length;
-  const grabsLeft = Math.max(0, maxAttempts - used);
+  const used = Math.max(previousResults.length + caught.length, recorded);
+  const grabsLeft = ended ? 0 : Math.max(0, maxAttempts - used);
   const canGrab = grabsLeft > 0 && prizes.length > 0;
   // The token is spent as the claw goes down; a failed save gives it back
   const pending = active !== null && !caught.includes(active) && !outcome;
@@ -82,6 +102,7 @@ export function ClawGame({
       shareToken,
       sessionId: sessionId.current,
       targetIndex: index,
+      giftsVersion,
     }).then(
       (result): SaveOutcome =>
         "error" in result
@@ -98,6 +119,26 @@ export function ClawGame({
     let current = true;
     void saving.then((result) => {
       if (!current) return;
+      if (!result.ok) {
+        getPicksForReceiver(shareToken).then(
+          (data) => data && setRecorded(data.totalCount),
+          () => {}
+        );
+        if (RELOAD_ERRORS.includes(result.message)) {
+          setOutcome({
+            ok: false,
+            reload: true,
+            message:
+              "The gifts in this machine were just swapped for new ones.",
+          });
+          return;
+        }
+      }
+      if (!result.ok && result.message in FINAL_ERRORS) {
+        setEnded(true);
+        setOutcome({ ok: false, message: FINAL_ERRORS[result.message]! });
+        return;
+      }
       setOutcome(result);
       if (result.ok) setCaught((prev) => [...prev, active]);
       else if (result.message === "Gift already grabbed") {
@@ -107,7 +148,7 @@ export function ClawGame({
     return () => {
       current = false;
     };
-  }, [phase, active]);
+  }, [phase, active, shareToken]);
 
   const nextRound = () => {
     setOutcome(null);
@@ -119,13 +160,14 @@ export function ClawGame({
   useEffect(() => {
     if (showPicks) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.code === "ArrowLeft") move(-1);
       else if (e.code === "ArrowRight") move(1);
-      else if (e.code === "Space" || e.code === "ArrowDown") {
+      else if (e.code === "Space") {
         // A focused button already reacts to the space bar itself
         const onButton =
           e.target instanceof Element && e.target.closest("button, a, dialog");
-        if (e.code === "Space" && onButton) return;
+        if (onButton) return;
         if (e.repeat) return;
         e.preventDefault();
         handleGrab();
@@ -137,34 +179,40 @@ export function ClawGame({
 
   if (showPicks) {
     return (
-      <GrabHistory
-        shareToken={shareToken}
-        localHistory={[
-          ...previousResults.map((p) => p.clue),
-          ...caught.map((index) => gifts[index]!),
-        ]}
-        canPlayAgain={canGrab}
-        onPlayAgain={() => setShowPicks(false)}
-      />
+      <div ref={focusOnMount} tabIndex={-1} className="outline-none">
+        <GrabHistory
+          shareToken={shareToken}
+          localHistory={[
+            ...previousResults.map((p) => p.clue),
+            ...caught.map((index) => gifts[index]!),
+          ]}
+          canPlayAgain={canGrab}
+          onPlayAgain={() => setShowPicks(false)}
+          onLoaded={setRecorded}
+        />
+      </div>
     );
   }
 
   return (
     <div className="mx-auto max-w-md">
+      <h1 className="pixel-h1 text-center">{friendName}</h1>
+      <p className="mb-5 mt-1 text-center text-ink-2">
+        Play the claw machine to reveal your gift
+      </p>
       <Cabinet
         machine={machine}
         prizes={prizes}
-        title={friendName}
         tokens={{ left: grabsLeft - (pending ? 1 : 0), total: maxAttempts }}
         onGrab={handleGrab}
       />
 
-      <p className="mt-5 hidden text-center text-sm text-ink-3 sm:block">
+      <p className="mt-1 hidden text-center text-sm text-ink-3 sm:block">
         Arrow keys move the claw, space grabs
       </p>
 
       {used > 0 && phase === "moving" && (
-        <div className="mt-4 text-center">
+        <div className="mt-2 text-center">
           <Button variant="quiet" onClick={() => setShowPicks(true)}>
             Your picks, {used} of {maxAttempts}
           </Button>
@@ -177,6 +225,7 @@ export function ClawGame({
           tone={active}
           grabsLeft={grabsLeft}
           error={outcome.ok ? undefined : outcome.message}
+          reload={!outcome.ok && outcome.reload}
           onContinue={nextRound}
           onSeePicks={() => {
             nextRound();

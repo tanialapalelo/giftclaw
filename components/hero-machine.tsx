@@ -26,13 +26,8 @@ export function HeroMachine() {
 
   return (
     <div className="mx-auto w-full max-w-md">
-      <Cabinet
-        machine={machine}
-        prizes={SAMPLES}
-        title="Have a go"
-        onGrab={drop}
-      />
-      <p className="mt-5 text-center text-sm text-ink-3">
+      <Cabinet machine={machine} prizes={SAMPLES} onGrab={drop} />
+      <p className="mt-4 text-center text-sm text-ink-3">
         {wins === 0
           ? "This one is just for practice"
           : "Your friend would see a clue about it now"}

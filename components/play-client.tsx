@@ -24,7 +24,7 @@ function AlreadyPlayedView({
   return (
     <div className="animate-enter space-y-6">
       <div>
-        <h1 className="font-display text-3xl">All your tokens are spent</h1>
+        <h1 className="pixel-h1">All your tokens are spent</h1>
         <p className="mt-2 text-ink-2">
           Your picks are in, and shopping may already have started.
           {validUntil &&
@@ -96,6 +96,7 @@ export function PlayClient({
         <ClawGame
           gifts={gifts}
           friendName={friend.name}
+          giftsVersion={giftsVersion}
           shareToken={shareToken}
           maxAttempts={maxAttempts}
           previousResults={previousResults ?? undefined}

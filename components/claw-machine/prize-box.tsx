@@ -1,46 +1,47 @@
-// Wrapping paper: box, lid (a step darker) and a ribbon that stands out on it
-const PAPERS = [
-  { box: "#e4574a", lid: "#c94236", ribbon: "#f6b93b" },
-  { box: "#2f8fa3", lid: "#23788a", ribbon: "#f2805f" },
-  { box: "#f2b233", lid: "#d99a1d", ribbon: "#b13a4a" },
-  { box: "#4a9b62", lid: "#3b8351", ribbon: "#f0c03e" },
-  { box: "#7a68b8", lid: "#6553a1", ribbon: "#f08fae" },
-  { box: "#ef8f7a", lid: "#d97661", ribbon: "#2f8fa3" },
-  { box: "#3f62b5", lid: "#33519b", ribbon: "#f2b233" },
-  { box: "#d66a9a", lid: "#bd5485", ribbon: "#6553a1" },
-];
+const PAPERS = 8;
 
+// A wrapped present. The paper follows the cabinet it is in, see --box-N in
+// app/globals.css
 export function PrizeBox({
   tone,
   emoji,
   className = "",
 }: {
   tone: number;
-  /** Shown on the round sticker; leave out for a plain wrapped box */
+  /** Shown on the front; leave out for a plain wrapped box */
   emoji?: string;
   className?: string;
 }) {
-  const paper = PAPERS[tone % PAPERS.length]!;
+  const n = tone % PAPERS;
+  const ribbon = `var(--ribbon-${n})`;
   return (
     <svg viewBox="0 0 60 68" className={className} aria-hidden="true">
-      <g fill="none" stroke={paper.ribbon} strokeWidth="5">
-        <path d="M30 13C22 1 9 3 12 9c2 4 11 5 18 4Z" />
-        <path d="M30 13C38 1 51 3 48 9c-2 4-11 5-18 4Z" />
+      <g fill={ribbon} stroke="#fff" strokeOpacity="0.6" strokeWidth="2">
+        <circle cx="13" cy="9" r="7.5" />
+        <circle cx="47" cy="9" r="7.5" />
+        <circle cx="30" cy="9" r="6" />
       </g>
-      <rect x="4" y="22" width="52" height="46" rx="3" fill={paper.box} />
-      <path d="M48 22h8v43a3 3 0 0 1-3 3h-5Z" fill={paper.lid} />
-      <rect x="26" y="22" width="8" height="46" fill={paper.ribbon} />
-      <rect x="1" y="13" width="58" height="12" rx="3" fill={paper.lid} />
-      <rect x="26" y="13" width="8" height="12" fill={paper.ribbon} />
-      <rect x="4" y="25" width="52" height="2" opacity="0.14" />
-      <circle cx="30" cy="13" r="4.5" fill={paper.ribbon} />
+      <rect x="5" y="19" width="55" height="49" rx="4" opacity="0.3" />
+      <rect
+        x="3"
+        y="17"
+        width="52"
+        height="48"
+        rx="3"
+        fill={`var(--box-${n})`}
+        stroke={`var(--edge-${n})`}
+        strokeWidth="5"
+      />
+      <g fill={ribbon} opacity="0.7">
+        <rect x="24" y="19.5" width="10" height="43" />
+        <rect x="5.5" y="36" width="47" height="10" />
+      </g>
+      <rect x="8" y="22" width="7" height="7" fill="#fff" opacity="0.55" />
+      <path d="M46.5 19.5h6v43h-47v-6h41Z" opacity="0.1" />
       {emoji && (
-        <>
-          <circle cx="30" cy="46" r="16" fill="#fffdf7" />
-          <text x="30" y="53" fontSize="20" textAnchor="middle">
-            {emoji}
-          </text>
-        </>
+        <text x="29" y="50" fontSize="25" textAnchor="middle">
+          {emoji}
+        </text>
       )}
     </svg>
   );
