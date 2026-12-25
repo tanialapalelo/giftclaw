@@ -155,6 +155,25 @@ describe("friendSchema", () => {
   });
 });
 
+describe("friendSchema tags", () => {
+  it("drops tags that are empty after cleaning", () => {
+    const result = friendSchema.safeParse({
+      ...baseInput,
+      interests: [" ", "<b></b>", "tea"],
+      hobbies: [""],
+    });
+    expect(result.data?.interests).toEqual(["tea"]);
+    expect(result.data?.hobbies).toEqual([]);
+  });
+
+  it("needs one real interest", () => {
+    const result = friendSchema.safeParse({ ...baseInput, interests: ["  "] });
+    expect(result.error?.flatten().fieldErrors.interests).toEqual([
+      "Add at least one interest",
+    ]);
+  });
+});
+
 describe("earliestValidUntil", () => {
   it("is the day before today in UTC", () => {
     expect(earliestValidUntil(new Date("2026-03-01T05:00:00Z"))).toBe(

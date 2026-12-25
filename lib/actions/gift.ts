@@ -159,21 +159,22 @@ async function generateAndCache(friendId: string): Promise<SuggestionsResult> {
 
     // Persist result so subsequent loads hit the cache instead of Gemini
     // Upsert on the unique friendId so concurrent first loads leave one row
+    const stored = result.suggestions as unknown as Prisma.InputJsonArray;
     await prisma.giftSuggestion.upsert({
       where: { friendId },
       create: {
         friendId,
-        suggestions: result.suggestions,
+        suggestions: stored,
         modelVersion: model,
       },
       update: {
-        suggestions: result.suggestions,
+        suggestions: stored,
         modelVersion: model,
       },
     });
 
     return {
-      suggestions: result.suggestions as GiftSuggestion[],
+      suggestions: result.suggestions,
       modelVersion: model,
       cached: false,
     };

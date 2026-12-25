@@ -85,8 +85,9 @@ restore. See [backup.md](backup.md) and [restore.md](restore.md).
    hourly AI ceiling, which makes the AI feature unavailable to everyone until it
    resets. A Cloudflare rate limiting rule helps; the values are in
    [dns-cloudflare.md](dns-cloudflare.md), section 6.
-8. **AI output is not strictly validated.** A malformed model answer can render
-   oddly or fail the request; it cannot run code.
+8. **AI output is checked for shape, not for sense.** Broken, repeated or missing
+   gifts are refused and never stored (`parseGifts` in `lib/gemini.ts`), but the
+   model can still suggest something odd or overpriced. It cannot run code.
 9. **One server, one copy of the data.** Up to a day of data can be lost to a
    disk failure (nightly backups), recovery is manual, there is no failover, and
    nothing alerts you when a backup fails. Run the restore drill monthly and look
