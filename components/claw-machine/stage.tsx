@@ -12,6 +12,9 @@ import { PrizeBox } from "./prize-box";
 export type Prize = { id: string; tone: number; emoji: string };
 
 const SETTLE = "transform 450ms cubic-bezier(0.2, 0.7, 0.2, 1)";
+// Straightens the box while the fingers close. Done well before the phase ends:
+// cut off halfway, it would start the lift a frame ahead of the claw.
+const GRIP_MOVE = `transform ${PHASE_MS.grabbing - 200}ms ease-out`;
 // The fingers open first, then the prize drops, then the phase ends
 const FALL = `transform ${PHASE_MS.releasing - 200}ms cubic-bezier(0.5, 0, 0.9, 0.6) 150ms`;
 
@@ -38,7 +41,13 @@ export function Stage({
       {machine.prizes.map((pose) => {
         const prize = prizes.find((p) => p.id === pose.id);
         if (!prize) return null;
-        const transition = !pose.held ? SETTLE : gripping ? move : FALL;
+        const transition = !pose.held
+          ? SETTLE
+          : phase === "grabbing"
+            ? GRIP_MOVE
+            : gripping
+              ? move
+              : FALL;
         return (
           <div
             key={pose.id}
