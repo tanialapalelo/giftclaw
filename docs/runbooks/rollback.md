@@ -8,7 +8,7 @@ five seconds, builds nothing and does not touch the database.
 1. See which versions are on the server and which one is running:
 
    ```bash
-   docker image ls giftclaw --format '{{.Tag}}\t{{.CreatedSince}}' | grep -v -- '-tools'
+   docker image ls ghcr.io/tanialapalelo/giftclaw --format '{{.Tag}}\t{{.CreatedSince}}' | grep -v -- '-tools'
    docker inspect -f '{{.Config.Image}}' giftclaw-prod-app-1
    ```
 
