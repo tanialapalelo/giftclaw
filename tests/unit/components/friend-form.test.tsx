@@ -73,3 +73,72 @@ describe("FriendForm edit-mode redirect", () => {
     );
   });
 });
+
+const EDITED = {
+  id: "friend-1",
+  name: "Sarah",
+  theme: "bold",
+  shareToken: "token-1",
+  regenerated: false,
+};
+
+describe("FriendForm after the friend started playing", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(updateFriend).mockResolvedValue(EDITED);
+  });
+
+  // Disabled inputs are missing from FormData; sending them as null looked
+  // like a change to the server, which then refused every edit
+  it("sends the locked budget and notes unchanged", async () => {
+    render(
+      <FriendForm
+        friendId="friend-1"
+        hasPlayed
+        initialData={{
+          ...INITIAL_DATA,
+          budgetMin: 100,
+          budgetMax: 500,
+          notes: "New flat",
+        }}
+      />
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(updateFriend).toHaveBeenCalled());
+    expect(vi.mocked(updateFriend).mock.calls[0]![1]).toMatchObject({
+      budgetMin: 100,
+      budgetMax: 500,
+      notes: "New flat",
+    });
+  });
+
+  it("can be saved with a deadline that has already passed", async () => {
+    render(
+      <FriendForm
+        friendId="friend-1"
+        initialData={{ ...INITIAL_DATA, validUntil: "2020-01-02" }}
+      />
+    );
+    expect(screen.getByLabelText(/link deadline/i)).toBeValid();
+  });
+});
+
+describe("FriendForm field errors", () => {
+  it.each([
+    "hobbies",
+    "dislikes",
+    "budgetMin",
+    "budgetMax",
+    "notes",
+    "validUntil",
+  ])("shows what is wrong with %s", async (field) => {
+    vi.mocked(updateFriend).mockResolvedValue({
+      error: { [field]: ["This one is wrong"] },
+    });
+    render(<FriendForm initialData={INITIAL_DATA} friendId="friend-1" />);
+    await userEvent.click(screen.getByRole("button", { name: /save/i }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "This one is wrong"
+    );
+  });
+});

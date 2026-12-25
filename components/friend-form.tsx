@@ -14,6 +14,24 @@ import type { CurrencyCode } from "@/lib/currency";
 const FIELD =
   "w-full min-w-0 rounded-lg border border-line bg-field px-4 py-3 text-base text-ink placeholder:text-ink-3 disabled:opacity-60";
 
+const toNumber = (value: FormDataEntryValue | null) =>
+  value ? Number(value) : null;
+
+function FieldError({
+  errors,
+  className = "mt-2",
+}: {
+  errors?: string[];
+  className?: string;
+}) {
+  if (!errors?.length) return null;
+  return (
+    <p role="alert" className={`${className} text-sm font-medium text-danger`}>
+      {errors[0]}
+    </p>
+  );
+}
+
 function TagInput({
   label,
   placeholder,
@@ -151,13 +169,16 @@ export function FriendForm({
       interests,
       hobbies,
       dislikes,
-      budgetMin: formData.get("budgetMin")
-        ? Number(formData.get("budgetMin"))
-        : null,
-      budgetMax: formData.get("budgetMax")
-        ? Number(formData.get("budgetMax"))
-        : null,
-      notes: (formData.get("notes") as string) || null,
+      // Locked inputs are disabled, and those are missing from FormData
+      budgetMin: locked
+        ? (initialData?.budgetMin ?? null)
+        : toNumber(formData.get("budgetMin")),
+      budgetMax: locked
+        ? (initialData?.budgetMax ?? null)
+        : toNumber(formData.get("budgetMax")),
+      notes: locked
+        ? (initialData?.notes ?? null)
+        : (formData.get("notes") as string) || null,
       theme,
       currency,
       validUntil: validUntil || null,
@@ -208,7 +229,7 @@ export function FriendForm({
       </div>
 
       {locked && (
-        <div className="rounded-xl border border-accent-deep bg-surface p-4 text-ink-2">
+        <div className="rounded-xl border border-accent bg-surface p-4 text-ink-2">
           Your friend already started playing, so interests, hobbies, dislikes,
           budget, currency, and notes are locked to keep their remaining draws
           from a different prize pool. You can still update the name, theme, or
@@ -237,11 +258,7 @@ export function FriendForm({
           defaultValue={initialData?.name ?? ""}
           className={FIELD}
         />
-        {errors.name && (
-          <p role="alert" className="mt-2 text-sm font-medium text-danger">
-            {errors.name[0]}
-          </p>
-        )}
+        <FieldError errors={errors.name} />
       </div>
 
       <TagInput
@@ -254,11 +271,7 @@ export function FriendForm({
         }
         disabled={locked}
       />
-      {errors.interests && (
-        <p role="alert" className="-mt-4 text-sm font-medium text-danger">
-          {errors.interests[0]}
-        </p>
-      )}
+      <FieldError errors={errors.interests} className="-mt-4" />
 
       <TagInput
         label="Hobbies"
@@ -270,6 +283,7 @@ export function FriendForm({
         }
         disabled={locked}
       />
+      <FieldError errors={errors.hobbies} className="-mt-4" />
 
       <TagInput
         label="Dislikes"
@@ -281,6 +295,7 @@ export function FriendForm({
         }
         disabled={locked}
       />
+      <FieldError errors={errors.dislikes} className="-mt-4" />
 
       <div>
         <p id="budget-currency-label" className="mb-2 font-semibold">
@@ -300,7 +315,7 @@ export function FriendForm({
               aria-pressed={currency === code}
               className={`min-h-11 rounded-lg border px-4 disabled:cursor-not-allowed disabled:opacity-60 ${
                 currency === code
-                  ? "border-ink bg-ink font-medium text-page"
+                  ? "border-accent bg-accent font-medium text-accent-ink"
                   : "border-line bg-field text-ink-2 hover:border-ink-3"
               }`}
             >
@@ -320,7 +335,7 @@ export function FriendForm({
             name="budgetMin"
             type="number"
             placeholder="From"
-            min={0}
+            min={1}
             max={100000000}
             defaultValue={initialData?.budgetMin ?? ""}
             disabled={locked}
@@ -332,13 +347,14 @@ export function FriendForm({
             aria-label={`Maximum budget (${currency})`}
             type="number"
             placeholder="To"
-            min={0}
+            min={1}
             max={100000000}
             defaultValue={initialData?.budgetMax ?? ""}
             disabled={locked}
             className={FIELD}
           />
         </div>
+        <FieldError errors={errors.budgetMin ?? errors.budgetMax} />
       </div>
 
       <div>
@@ -349,6 +365,7 @@ export function FriendForm({
           id="friend-notes"
           name="notes"
           rows={3}
+          maxLength={500}
           placeholder="Just moved into a new flat, loves old cameras"
           defaultValue={initialData?.notes ?? ""}
           disabled={locked}
@@ -359,6 +376,7 @@ export function FriendForm({
           Notes are sent to Google&apos;s AI to write gift ideas. Don&apos;t
           include sensitive details such as health, address or contact info.
         </p>
+        <FieldError errors={errors.notes} />
       </div>
 
       <div>
@@ -371,22 +389,26 @@ export function FriendForm({
           type="date"
           value={validUntil}
           onChange={(e) => setValidUntil(e.target.value)}
-          min={new Date().toISOString().split("T")[0]}
+          // An edit may keep a deadline that has passed
+          min={isEditMode ? undefined : new Date().toISOString().split("T")[0]}
           className={FIELD}
         />
         <p className="mt-2 text-sm text-ink-3">
           Your friend can play until the end of this day. Pick one before you go
           shopping
         </p>
+        <FieldError errors={errors.validUntil} />
       </div>
 
       <ThemePicker value={theme} onChange={setTheme} />
 
-      <Button type="submit" disabled={isPending} className="w-full text-lg">
+      <Button type="submit" disabled={isPending} className="min-h-14 w-full">
         {isPending
           ? "Saving"
           : isEditMode
-            ? "Save & regenerate gifts"
+            ? locked
+              ? "Save"
+              : "Save & regenerate gifts"
             : "Fill the machine"}
       </Button>
 
