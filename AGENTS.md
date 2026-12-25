@@ -8,7 +8,7 @@ This version has breaking changes. APIs, conventions, and file structure may all
 
 ## How this project runs
 
-Production is self-hosted: a Docker Compose stack (`compose.prod.yml`: app, Postgres, Redis, a one-shot migration job) behind nginx and Cloudflare. Step-by-step guides live in `docs/runbooks/` (start at its README). `scripts/deploy.sh` deploys and rolls back; `scripts/smoke-local.sh up` runs the whole stack locally with a fake Gemini, and `tests/smoke/flows.sh` checks it. The commands for tests, shell lint and the backup/nginx tests are in `package.json` scripts.
+Production is self-hosted: a Docker Compose stack (`compose.prod.yml`: app, Postgres, Redis, a one-shot migration job) behind nginx and Cloudflare. Step-by-step guides live in `docs/runbooks/` (start at its README). CI publishes images to GHCR from `main`; `scripts/deploy.sh --pull` deploys them and rolls back; `scripts/smoke-local.sh up` runs the whole stack locally with a fake Gemini, and `tests/smoke/flows.sh` checks it. The commands for tests, shell lint and the backup/nginx tests are in `package.json` scripts.
 
 ## Sharp edges
 

@@ -13,16 +13,16 @@ Describe a friend, get eight gift ideas, and send them a claw machine to play. T
 ## ✨ Features
 
 - **AI Gift Suggestions**: Gemini 2.5 Flash generates 8 personalized gifts with unique per-gift emoji, based on interests, hobbies, budget, and dislikes
-- **Claw Machine Game**: Interactive arcade-style claw machine; move with the buttons (hold to keep moving) or arrow keys, press Grab or Space. The claw carries the actual box to the chute
+- **Claw Machine Game**: Move with the buttons (hold to keep moving) or arrow keys, press Grab or Space. The claw carries the actual box to the chute. Works from small phones, upright or sideways, to large desktops
 - **Clues**: Each grab reveals a mood-based clue (not the gift name); receiver gets 3 grabs in total, across sessions
-- **Grab History**: All grabs are persisted per session; gift giver sees exactly what was grabbed and what to buy
-- **Edit Profile**: Gift giver can update the friend profile and set a link expiry date; editing clears cached AI results to regenerate fresh suggestions
+- **Grab History**: All grabs are persisted per session; the gift giver sees exactly what was grabbed under "What to buy"
+- **Edit Profile**: Gift giver can update the friend profile and set a link expiry date; changing interests, budget or notes makes fresh suggestions. After the first grab those fields are locked, so nobody's gifts change mid-game
 - **Privacy by Design**: Budget and notes are never exposed to the receiver, and the play page receives only the friend's name, interests, and hobbies (never the private id). Of each gift the receiver's browser gets only an emoji and a clue, never the name, reason or price. Two separate UUIDs: private `/friends/[id]` and shareable `/play/[shareToken]`
 - **4 Themes**: Bold & Cool, Soft & Elegant, Cute & Playful, Classic Arcade. Colors live in `app/globals.css` under `[data-cabinet]`; each has its own pixel art scene, drawn by `scripts/draw-scenes.py`
-- **Smart Caching**: AI results cached in DB; no redundant API calls for the same profile
+- **Smart Caching**: AI results are checked, then cached in the database; no repeated API calls for the same profile
 - **Rate Limiting**: Per-action Redis sliding-window limits per visitor on gift generation, profile create/update, and game grabs/history, plus a global hourly ceiling on AI calls; see `lib/rate-limit.ts`
 - **Observability**: Structured JSON logs with ids, emails, and addresses removed; Sentry error tracking and Vercel Analytics are optional and off unless configured
-- **Self-hosted**: Runs as a Docker Compose stack (app, Postgres, Redis) behind nginx and Cloudflare, with nightly backups, one-command deploys and rollbacks; see [docs/runbooks](docs/runbooks/README.md)
+- **Self-hosted**: Runs as a Docker Compose stack (app, Postgres, Redis) behind nginx and Cloudflare, with published images, nightly backups, one-command deploys and rollbacks; see [docs/runbooks](docs/runbooks/README.md)
 - **Recent Profiles**: localStorage remembers your last 5 profiles, no login required
 
 ---
@@ -41,7 +41,7 @@ Describe a friend, get eight gift ideas, and send them a claw machine to play. T
 | Error Tracking | [Sentry](https://sentry.io) (optional, off by default)    |
 | Analytics      | Vercel Analytics (optional, off by default)               |
 | Testing        | Vitest (unit) + Playwright (e2e) + script and nginx tests |
-| CI             | GitHub Actions                                            |
+| CI             | GitHub Actions, images on GitHub Container Registry       |
 | Deployment     | Docker Compose + nginx on a VPS, behind Cloudflare        |
 
 ---
@@ -105,9 +105,21 @@ visitor → Cloudflare → nginx (TLS, limits) → app on 127.0.0.1 → Postgres
 - `Dockerfile` builds a small non-root image; `compose.prod.yml` defines the app,
   Postgres, Redis and the one-shot migration job. Nothing but nginx is exposed to
   the internet, and no secret is baked into an image.
-- `scripts/deploy.sh <tag>` builds, migrates, starts the new version, waits for
-  `/api/health`, and rolls back on its own if the new version is unhealthy.
-  `scripts/deploy.sh --rollback <tag>` goes back in seconds.
+- Every commit on `main` that passes all checks is published by CI as two images,
+  tagged with the full commit hash (there is no `latest`):
+
+  | Image                                           | What it is                          |
+  | ----------------------------------------------- | ----------------------------------- |
+  | `ghcr.io/tanialapalelo/giftclaw:<commit>`       | the app                             |
+  | `ghcr.io/tanialapalelo/giftclaw:<commit>-tools` | the one-shot database migration job |
+
+- On the server, `scripts/deploy.sh --pull <commit>` downloads them, migrates,
+  starts the new version, waits for `/api/health`, and rolls back on its own if
+  the new version is unhealthy. `scripts/deploy.sh --rollback <commit>` goes back
+  in seconds. Without `--pull` the server builds the images itself. The one-time
+  setup is in [docs/runbooks/deploy.md](docs/runbooks/deploy.md).
+- The public address is built into the pages. A fork sets its own as the
+  repository variable `NEXT_PUBLIC_APP_URL` before publishing.
 - `deploy/nginx/` is the nginx site, `deploy/systemd/` has the backup and
   housekeeping timers, and `scripts/` has backup, restore, restore drill and the
   Supabase export.
@@ -161,6 +173,7 @@ giftclaw/
 │   ├── clawbot.tsx                 # Pixel mascot
 │   ├── recent-profiles.tsx         # localStorage recent profiles
 │   └── ui/                         # Shared UI primitives (Button, Panel, Notice)
+├── public/scenes/                  # Pixel art behind each theme
 ├── hooks/
 │   └── use-claw-machine.ts         # Claw state machine, tested in tests/unit/hooks
 ├── lib/
@@ -169,7 +182,8 @@ giftclaw/
 │   │   ├── game.ts                 # Game result server actions
 │   │   └── gift.ts                 # AI gift suggestions + caching + rate limit
 │   ├── constants.ts                # MAX_ATTEMPTS and other game constants
-│   ├── gemini.ts                   # Google Gemini AI client + structured schema
+│   ├── gemini.ts                   # Google Gemini client, prompt, check of its answer
+│   ├── receiver-view.ts            # The only gift data a receiver may get
 │   ├── prisma.ts                   # Prisma client singleton
 │   ├── env.ts                      # Production settings check at startup
 │   ├── health.ts                   # Health check behind /api/health
@@ -191,7 +205,7 @@ giftclaw/
 │   ├── nginx/                      # nginx site for the server
 │   ├── systemd/                    # Backup and housekeeping timers
 │   └── migrate/                    # Pinned tools that run `prisma migrate deploy`
-├── scripts/                        # deploy, backup, restore, Supabase export, checks
+├── scripts/                        # deploy, backup, restore, checks, theme scenes
 ├── docs/runbooks/                  # Step-by-step guides for running it
 ├── tests/
 │   ├── unit/                       # Vitest unit tests
@@ -218,24 +232,25 @@ giftclaw/
    → Sees full profile including budget & notes
    → Previews AI suggestions at /friends/[id]/gifts
    → Copies /play/[shareToken] to share with friend
-   → Can edit profile at any time (clears AI cache for fresh suggestions)
+   → Can edit the profile; gift details lock after the first grab
 
 4. Receiver opens /play/[shareToken]
-   → Sees the name + claw machine; budget and notes are never sent
-     (gift details are in the page data for the game, an open decision)
+   → Sees the name + claw machine; budget, notes and gift details are
+     never sent, only an emoji and a clue per box
    → Moves claw with ◀ ▶ or arrow keys, grabs with GRAB or Space
-   → Claw drops to the visual box position → lifts → drops through chute
+   → Claw drops onto the box under it → lifts → carries it to the chute
    → Reveal panel shows a mood-based vibe clue (not the gift name)
    → Up to 3 grab attempts across sessions; each gift can only be grabbed
      once, so picks stay distinct (receiver can also stop early once happy)
 
 5. Gift giver sees results on /friends/[id]
    → Exact gift names + price ranges for each grab
-   → "GIFT TO BUY" section shows what to purchase
+   → "What to buy" shows what to purchase
 
 6. AI generation (lazy, on first visit):
    → Rate limit check (5 req/min/visitor for this action, plus a global hourly ceiling, via a Redis sliding window)
    → Gemini 2.5 Flash generates 8 gifts with unique emoji per gift
+   → Broken or repeated gifts are dropped; too few left means try again
    → Result cached in DB, subsequent visits served from cache
 ```
 
@@ -266,7 +281,7 @@ pnpm test
 # Unit tests with coverage
 pnpm test:coverage
 
-# E2E tests (Playwright): requires dev server running
+# E2E tests (Playwright)
 pnpm test:e2e
 
 # E2E with UI
@@ -309,28 +324,30 @@ git commit -m "feat: description of change"
 git push origin feat/your-feature
 
 # 4. Open a Pull Request on GitHub → CI runs automatically
-#    (type-check + lint + unit tests + build, production images,
-#    shell scripts, and the backup/restore tests)
+#    (type-check, lint, unit and browser tests, build, production
+#    images, shell scripts, and the backup/restore tests)
 
 # 5. Merge via "Squash and merge" for a clean main history
+#    → CI runs once more on main and publishes the images; deploying them
+#    stays a manual step on the server
 ```
 
 **Recommended branch protection rules** for `main` (GitHub → Settings → Branches):
 
 - ✅ Require a pull request before merging
-- ✅ Require status checks: `quality`, `build`, `docker`, and `scripts`
+- ✅ Require status checks: `quality`, `build`, `e2e`, `docker`, and `scripts`
 - ✅ Require branches to be up to date before merging
 
 ---
 
 ## 🎨 Themes
 
-| Theme             | Vibe             | Colors                |
-| ----------------- | ---------------- | --------------------- |
-| ✨ Soft & Elegant | Pastel, romantic | Pink, rose            |
-| ⚡ Bold & Cool    | Dark, cyberpunk  | Dark slate, cyan neon |
-| 🧸 Cute & Playful | Fun, colorful    | Purple, fuchsia       |
-| 🎪 Classic Arcade | Retro, nostalgic | Dark, yellow neon     |
+| Theme             | Scene                                  | Colors               |
+| ----------------- | -------------------------------------- | -------------------- |
+| ⚡ Bold & Cool    | Midnight city with lit windows         | Navy, cyan, pink     |
+| ✨ Soft & Elegant | Rose dusk, gold moon and cherry branch | Rose, gold           |
+| 🧸 Cute & Playful | Candy hills under a rainbow            | Purple, pink, yellow |
+| 🎪 Classic Arcade | Blue sky and green hills               | Navy, red, yellow    |
 
 ---
 
