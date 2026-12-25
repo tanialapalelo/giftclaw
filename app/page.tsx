@@ -88,8 +88,8 @@ export default async function HomePage() {
               >
                 0{i + 1}
               </span>
-              <div>
-                <h3 className="font-display text-xs leading-relaxed">
+              <div className="min-w-0">
+                <h3 className="font-display text-xs leading-relaxed wrap-anywhere">
                   {title}
                 </h3>
                 <p className="mt-2 text-ink-2">{text}</p>

@@ -15,7 +15,7 @@ export function ThemePicker({
       <legend className="mb-2 font-semibold">
         Pick a vibe for their claw machine
       </legend>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-3 min-[420px]:grid-cols-2">
         {(Object.keys(THEMES) as ThemeKey[]).map((theme, i) => (
           <label
             key={theme}

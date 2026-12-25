@@ -195,9 +195,9 @@ export function ClawGame({
   }
 
   return (
-    <div className="mx-auto max-w-md">
-      <h1 className="pixel-h1 text-center">{friendName}</h1>
-      <p className="mb-5 mt-1 text-center text-ink-2">
+    <div className="mx-auto max-w-md short:max-w-none">
+      <h1 className="pixel-h1 text-center short:sr-only">{friendName}</h1>
+      <p className="mb-5 mt-1 text-center text-ink-2 short:hidden">
         Play the claw machine to reveal your gift
       </p>
       <Cabinet
@@ -207,7 +207,7 @@ export function ClawGame({
         onGrab={handleGrab}
       />
 
-      <p className="mt-1 hidden text-center text-sm text-ink-3 sm:block">
+      <p className="mt-1 hidden text-center text-sm text-ink-3 sm:block short:hidden">
         Arrow keys move the claw, space grabs
       </p>
 

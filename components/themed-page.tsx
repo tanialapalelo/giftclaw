@@ -16,7 +16,9 @@ export function ThemedPage({
       data-cabinet={theme}
       className="page-pattern flow-root min-h-dvh bg-page text-ink"
     >
-      <div className={`mx-auto px-4 pb-16 ${wide ? "max-w-6xl" : "max-w-xl"}`}>
+      <div
+        className={`mx-auto px-4 pb-16 ${wide ? "max-w-6xl" : "max-w-xl short:max-w-3xl"}`}
+      >
         {children}
       </div>
     </div>
@@ -25,7 +27,7 @@ export function ThemedPage({
 
 export function SiteHeader({ children }: { children?: React.ReactNode }) {
   return (
-    <header className="mb-4 flex h-16 items-center justify-between">
+    <header className="mb-4 flex h-16 items-center justify-between short:mb-1 short:h-12">
       <Link href="/" className="py-3 font-display text-sm text-title">
         GiftClaw
       </Link>

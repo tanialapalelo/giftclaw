@@ -67,3 +67,16 @@ test("the claw holds the prize until it is over the chute", async ({
   // Ready for another go
   await expect(page.getByText("Line up the claw")).toBeVisible();
 });
+
+test("a phone on its side shows the machine and its controls together", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 667, height: 375 });
+  await page.goto("/");
+  const stage = page.locator(".claw-stage").first();
+  const grab = page.getByRole("button", { name: "Grab", exact: true });
+  await stage.scrollIntoViewIfNeeded();
+
+  await expect(stage).toBeInViewport({ ratio: 1 });
+  await expect(grab).toBeInViewport({ ratio: 1 });
+});

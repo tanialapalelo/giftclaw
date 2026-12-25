@@ -25,7 +25,7 @@ export function HeroMachine() {
   }, [phase, reset]);
 
   return (
-    <div className="mx-auto w-full max-w-md">
+    <div className="mx-auto w-full max-w-md short:max-w-3xl">
       <Cabinet machine={machine} prizes={SAMPLES} onGrab={drop} />
       <p className="mt-4 text-center text-sm text-ink-3">
         {wins === 0

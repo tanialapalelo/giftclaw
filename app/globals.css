@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* A phone on its side: too low for the machine with its controls underneath */
+@custom-variant short (@media (orientation: landscape) and (max-height: 540px));
+
 :root {
   --ribbon-0: var(--color-red-400);
   --ribbon-1: var(--color-yellow-400);

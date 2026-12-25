@@ -72,14 +72,14 @@ export function RevealDialog({
         e.preventDefault();
         dismiss();
       }}
-      className="m-0 h-full max-h-none w-full max-w-none place-items-center overflow-y-auto bg-transparent p-4 backdrop:bg-black/60 open:grid"
+      className="m-0 h-full max-h-none w-full max-w-none place-items-center overflow-y-auto bg-transparent p-4 short:p-2 backdrop:bg-black/60 open:grid"
     >
       <canvas
         ref={canvasRef}
         aria-hidden
         className="pointer-events-none fixed inset-0 z-10 h-full w-full"
       />
-      <div className="w-full max-w-sm animate-enter rounded-lg border-4 border-trim bg-reveal p-6 text-center text-reveal-ink">
+      <div className="w-full max-w-sm short:max-w-xl animate-enter rounded-lg border-4 border-trim bg-reveal p-6 short:p-3 text-center text-reveal-ink">
         {error ? (
           <>
             <h2 id="reveal-title" className="pixel-h2 text-reveal-ink">
@@ -89,19 +89,26 @@ export function RevealDialog({
           </>
         ) : (
           <>
-            <PrizeBox tone={tone} emoji={clue.emoji} className="mx-auto w-32" />
-            <h2 id="reveal-title" className="mt-5 pixel-h2 text-reveal-ink">
+            <PrizeBox
+              tone={tone}
+              emoji={clue.emoji}
+              className="mx-auto w-32 short:w-16"
+            />
+            <h2
+              id="reveal-title"
+              className="mt-5 short:mt-3 pixel-h2 text-reveal-ink"
+            >
               Here&apos;s your clue
             </h2>
             <p className="mt-2 text-lg leading-snug">{clue.tagline}</p>
-            <p className="mt-3 text-sm">
+            <p className="mt-3 short:mt-1 text-sm">
               It feels {clue.moodTags.join(" and ")}. What it is stays a secret
               until you get it
             </p>
           </>
         )}
 
-        <div className="mt-6 flex flex-col gap-2">
+        <div className="mt-6 flex flex-col gap-2 short:mt-3 short:flex-row short:justify-center">
           {canContinue && (
             <Button
               onClick={proceed}
